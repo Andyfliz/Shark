@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <!-- Color de fondo de la casilla (blanco) -->
+    <solid android:color="#FFFFFF" />
+
+    <!-- Color y grosor del borde -->
+    <stroke
+        android:width="2dp"
+        android:color="#CCCCCC" />
+
+    <!-- Esquinas redondeadas (ajusta el valor si las quieres más o menos redondas) -->
+    <corners android:radius="8dp" />
+
+</shape>
