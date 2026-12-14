@@ -5,91 +5,99 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA"
+    android:background="#FFFFFF"
     tools:context=".ControlBarra">
 
     <View
         android:id="@+id/fondoBarra"
         android:layout_width="0dp"
-        android:layout_height="220dp"
+        android:layout_height="200dp"
         android:background="@drawable/fondo_morado"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <ImageView
+        android:id="@+id/imageViewBarra"
+        android:layout_width="300dp"
+        android:layout_height="200dp"
+        android:contentDescription="Logo Shark"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@+id/fondoBarra"
+        app:layout_constraintTop_toTopOf="@+id/fondoBarra"
+        app:srcCompat="@drawable/logo_shark" />
+
     <TextView
         android:id="@+id/tituloBarra"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="24dp"
         android:fontFamily="sans-serif-black"
-        android:text="Control de Barrera de Acceso"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
+        android:text="CONTROL DE BARRERA"
+        android:textColor="#000000"
+        android:textSize="20sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/fondoBarra" />
 
     <TextView
         android:id="@+id/lblEstadoBarra"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="16dp"
         android:fontFamily="sans-serif-black"
         android:text="ESTADO: CERRADA"
         android:textColor="#C62828"
-        android:textSize="20sp"
+        android:textSize="18sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tituloBarra" />
 
     <LinearLayout
         android:id="@+id/cardControl"
-        android:layout_width="0dp"
+        android:layout_width="300dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginEnd="32dp"
-        android:layout_marginTop="40dp"
+        android:layout_marginTop="24dp"
         android:background="@drawable/color_fondo"
         android:elevation="6dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp"
+        android:padding="20dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/fondoBarra">
+        app:layout_constraintTop_toBottomOf="@+id/lblEstadoBarra">
 
         <Button
             android:id="@+id/btnAbrirBarra"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="55dp"
             android:backgroundTint="#2E7D32"
             android:fontFamily="sans-serif-black"
             android:text="ABRIR BARRERA"
             android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/btnCerrarBarra"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="55dp"
             android:layout_marginTop="16dp"
             android:backgroundTint="#C62828"
             android:fontFamily="sans-serif-black"
             android:text="CERRAR BARRERA"
             android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/btnModoAutomatico"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="55dp"
             android:layout_marginTop="16dp"
             android:backgroundTint="#CA45D7"
             android:fontFamily="sans-serif-black"
             android:text="MODO AUTOMÁTICO (RFID)"
             android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

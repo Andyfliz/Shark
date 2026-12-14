@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA"
+    android:background="#FFFFFF"
     tools:context=".HistorialAccesos">
 
     <View
@@ -17,44 +17,49 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <ImageView
+        android:id="@+id/imageViewHistorial"
+        android:layout_width="300dp"
+        android:layout_height="200dp"
+        android:contentDescription="Logo Shark"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@+id/fondoHistorial"
+        app:layout_constraintTop_toTopOf="@+id/fondoHistorial"
+        app:srcCompat="@drawable/logo_shark" />
+
     <TextView
-        android:id="@+id/tituloHistorial"
+        android:id="@+id/textViewHistorial"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:fontFamily="sans-serif-black"
-        android:text="Historial de Accesos"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
+        android:text="Buscar"
+        android:textColor="#000000"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.135"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/fondoHistorial" />
 
     <EditText
         android:id="@+id/buscadorHistorial"
-        android:layout_width="0dp"
+        android:layout_width="230dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/color_fondo"
+        android:autofillHints="name"
         android:ems="10"
         android:fontFamily="sans-serif-black"
-        android:hint="Buscar por Depto, UID o Estado"
+        android:hint="Buscar Acceso"
         android:inputType="text"
-        android:padding="12dp"
         android:textColor="#000000"
-        android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.75"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tituloHistorial" />
+        app:layout_constraintTop_toBottomOf="@+id/fondoHistorial" />
 
     <Button
         android:id="@+id/btnSimularAcceso"
-        android:layout_width="0dp"
+        android:layout_width="300dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
         android:layout_marginTop="12dp"
         android:backgroundTint="#CA45D7"
         android:fontFamily="sans-serif-black"
@@ -66,12 +71,11 @@
 
     <ListView
         android:id="@+id/listaAccesos"
-        android:layout_width="0dp"
+        android:layout_width="300dp"
         android:layout_height="0dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
         android:layout_marginTop="12dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="24dp"
+        android:background="@drawable/color_fondo"
         android:divider="@android:color/transparent"
         android:dividerHeight="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -84,13 +88,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
-        android:text="No hay accesos registrados"
-        android:textColor="#888888"
-        android:textSize="16sp"
+        android:text="No hay registros disponibles"
+        android:textColor="#555555"
+        android:textSize="15sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btnSimularAcceso" />
+        app:layout_constraintBottom_toBottomOf="@+id/listaAccesos"
+        app:layout_constraintEnd_toEndOf="@+id/listaAccesos"
+        app:layout_constraintStart_toStartOf="@+id/listaAccesos"
+        app:layout_constraintTop_toTopOf="@+id/listaAccesos" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

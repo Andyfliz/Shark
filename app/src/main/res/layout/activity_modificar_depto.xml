@@ -16,7 +16,7 @@
         <View
             android:id="@+id/fondoDeptoMod"
             android:layout_width="0dp"
-            android:layout_height="180dp"
+            android:layout_height="200dp"
             android:background="@drawable/fondo_morado"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -24,10 +24,11 @@
 
         <ImageView
             android:id="@+id/imgLogoDeptoMod"
-            android:layout_width="250dp"
-            android:layout_height="160dp"
+            android:layout_width="300dp"
+            android:layout_height="200dp"
+            android:contentDescription="Logo Shark"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toStartOf="@+id/fondoDeptoMod"
             app:layout_constraintTop_toTopOf="@+id/fondoDeptoMod"
             app:srcCompat="@drawable/logo_shark" />
 
@@ -49,6 +50,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="Nº DEPARTAMENTO"
@@ -64,6 +66,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="TORRE / BLOQUE"
@@ -79,6 +82,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="NOMBRE PROPIETARIO"
@@ -94,6 +98,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:autofillHints="phone"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="TELÉFONO CONTACTO"

@@ -1,9 +1,12 @@
 package com.example.shark
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -17,18 +20,62 @@ data class DispositivoRfid(
     val usuario: String,
     val tipo: String,
     val estado: String
-) {
-    override fun toString(): String = "[$tipo] UID: $codigo\nDepto $depto - Usuario: $usuario\nEstado: $estado"
+)
+
+class RfidAdapter(
+    context: android.content.Context,
+    private val items: List<DispositivoRfid>
+) : ArrayAdapter<DispositivoRfid>(context, R.layout.item_rfid, items) {
+
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+        val view = convertView ?: android.view.LayoutInflater.from(context)
+            .inflate(R.layout.item_rfid, parent, false)
+        val item = getItem(position) ?: return view
+
+        val codigo = view.findViewById<TextView>(R.id.txtRfidCodigo)
+        val estado = view.findViewById<TextView>(R.id.txtRfidEstado)
+        val usuario = view.findViewById<TextView>(R.id.txtRfidUsuario)
+        val tipo = view.findViewById<TextView>(R.id.txtRfidTipo)
+        val depto = view.findViewById<TextView>(R.id.txtRfidDepto)
+
+        codigo.text = "UID: ${item.codigo}"
+        usuario.text = "Usuario: ${item.usuario}"
+        tipo.text = "Tipo: ${item.tipo}"
+        depto.text = "Depto: ${item.depto}"
+        estado.text = item.estado
+
+        when (item.estado.uppercase()) {
+            "ACTIVO" -> {
+                estado.setTextColor(Color.parseColor("#2E7D32"))
+                estado.setBackgroundColor(Color.parseColor("#E8F5E9"))
+            }
+            "BLOQUEADO" -> {
+                estado.setTextColor(Color.parseColor("#C62828"))
+                estado.setBackgroundColor(Color.parseColor("#FFEBEE"))
+            }
+            "PERDIDO" -> {
+                estado.setTextColor(Color.parseColor("#E65100"))
+                estado.setBackgroundColor(Color.parseColor("#FFF3E0"))
+            }
+            else -> {
+                estado.setTextColor(Color.parseColor("#757575"))
+                estado.setBackgroundColor(Color.parseColor("#EEEEEE"))
+            }
+        }
+
+        return view
+    }
 }
 
 class ListarRfid : AppCompatActivity() {
 
     private lateinit var listado: ListView
     private lateinit var buscador: EditText
+    private lateinit var lblVacio: TextView
 
     private val todos = ArrayList<DispositivoRfid>()
     private val visibles = ArrayList<DispositivoRfid>()
-    private lateinit var adapter: ArrayAdapter<DispositivoRfid>
+    private lateinit var adapter: RfidAdapter
 
     override fun onResume() {
         super.onResume()
@@ -47,8 +94,9 @@ class ListarRfid : AppCompatActivity() {
 
         listado = findViewById(R.id.listaRfid)
         buscador = findViewById(R.id.buscadorRfid)
+        lblVacio = findViewById(R.id.lblVacioRfid)
 
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, visibles)
+        adapter = RfidAdapter(this, visibles)
         listado.adapter = adapter
 
         buscador.addTextChangedListener(object : TextWatcher {
@@ -113,5 +161,13 @@ class ListarRfid : AppCompatActivity() {
             })
         }
         adapter.notifyDataSetChanged()
+
+        if (visibles.isEmpty()) {
+            lblVacio.visibility = View.VISIBLE
+            listado.visibility = View.GONE
+        } else {
+            lblVacio.visibility = View.GONE
+            listado.visibility = View.VISIBLE
+        }
     }
 }

@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -16,18 +18,41 @@ data class DeptoItem(
     val torre: String,
     val propietario: String,
     val telefono: String
-) {
-    override fun toString(): String = "Depto $numero ($torre)\nPropietario: $propietario - Tel: $telefono"
+)
+
+class DeptoAdapter(
+    context: android.content.Context,
+    private val items: List<DeptoItem>
+) : ArrayAdapter<DeptoItem>(context, R.layout.item_depto, items) {
+
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+        val view = convertView ?: android.view.LayoutInflater.from(context)
+            .inflate(R.layout.item_depto, parent, false)
+        val item = getItem(position) ?: return view
+
+        val num = view.findViewById<TextView>(R.id.txtDeptoNum)
+        val torre = view.findViewById<TextView>(R.id.txtDeptoTorre)
+        val prop = view.findViewById<TextView>(R.id.txtDeptoPropietario)
+        val tel = view.findViewById<TextView>(R.id.txtDeptoTelefono)
+
+        num.text = "Departamento ${item.numero}"
+        torre.text = item.torre
+        prop.text = "Propietario: ${item.propietario}"
+        tel.text = "Tel: ${item.telefono}"
+
+        return view
+    }
 }
 
 class ListarDepto : AppCompatActivity() {
 
     private lateinit var listado: ListView
     private lateinit var buscador: EditText
+    private lateinit var lblVacio: TextView
 
     private val todos = ArrayList<DeptoItem>()
     private val visibles = ArrayList<DeptoItem>()
-    private lateinit var adapter: ArrayAdapter<DeptoItem>
+    private lateinit var adapter: DeptoAdapter
 
     override fun onResume() {
         super.onResume()
@@ -46,8 +71,9 @@ class ListarDepto : AppCompatActivity() {
 
         listado = findViewById(R.id.listaDepto)
         buscador = findViewById(R.id.buscadorDepto)
+        lblVacio = findViewById(R.id.lblVacioDepto)
 
-        adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, visibles)
+        adapter = DeptoAdapter(this, visibles)
         listado.adapter = adapter
 
         buscador.addTextChangedListener(object : TextWatcher {
@@ -109,5 +135,13 @@ class ListarDepto : AppCompatActivity() {
             })
         }
         adapter.notifyDataSetChanged()
+
+        if (visibles.isEmpty()) {
+            lblVacio.visibility = View.VISIBLE
+            listado.visibility = View.GONE
+        } else {
+            lblVacio.visibility = View.GONE
+            listado.visibility = View.VISIBLE
+        }
     }
 }

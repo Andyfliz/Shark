@@ -5,17 +5,27 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA"
+    android:background="#FFFFFF"
     tools:context=".ListarDepto">
 
     <View
         android:id="@+id/fondoListarDepto"
         android:layout_width="0dp"
-        android:layout_height="180dp"
+        android:layout_height="200dp"
         android:background="@drawable/fondo_morado"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/imageViewDeptoList"
+        android:layout_width="300dp"
+        android:layout_height="200dp"
+        android:contentDescription="Logo Shark"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@+id/fondoListarDepto"
+        app:layout_constraintTop_toTopOf="@+id/fondoListarDepto"
+        app:srcCompat="@drawable/logo_shark" />
 
     <TextView
         android:id="@+id/tituloListarDepto"
@@ -23,45 +33,55 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:fontFamily="sans-serif-black"
-        android:text="Listado de Departamentos"
-        android:textColor="#FFFFFF"
-        android:textSize="20sp"
+        android:text="Buscar"
+        android:textColor="#000000"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.135"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/fondoListarDepto" />
 
     <EditText
         android:id="@+id/buscadorDepto"
-        android:layout_width="0dp"
+        android:layout_width="230dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
         android:layout_marginTop="16dp"
-        android:background="@drawable/color_fondo"
+        android:autofillHints="name"
         android:ems="10"
         android:fontFamily="sans-serif-black"
-        android:hint="Buscar por Nº Depto, Torre o Propietario"
+        android:hint="Buscar Depto"
         android:inputType="text"
-        android:padding="12dp"
         android:textColor="#000000"
-        android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.75"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tituloListarDepto" />
+        app:layout_constraintTop_toBottomOf="@+id/fondoListarDepto" />
 
     <ListView
         android:id="@+id/listaDepto"
-        android:layout_width="0dp"
+        android:layout_width="300dp"
         android:layout_height="0dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
         android:layout_marginTop="16dp"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="32dp"
+        android:background="@drawable/color_fondo"
         android:divider="@android:color/transparent"
         android:dividerHeight="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/buscadorDepto" />
+
+    <TextView
+        android:id="@+id/lblVacioDepto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:text="No hay registros disponibles"
+        android:textColor="#555555"
+        android:textSize="15sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/listaDepto"
+        app:layout_constraintEnd_toEndOf="@+id/listaDepto"
+        app:layout_constraintStart_toStartOf="@+id/listaDepto"
+        app:layout_constraintTop_toTopOf="@+id/listaDepto" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

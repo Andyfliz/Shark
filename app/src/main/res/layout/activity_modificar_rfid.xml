@@ -16,7 +16,7 @@
         <View
             android:id="@+id/fondoRfidMod"
             android:layout_width="0dp"
-            android:layout_height="180dp"
+            android:layout_height="200dp"
             android:background="@drawable/fondo_morado"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -24,10 +24,11 @@
 
         <ImageView
             android:id="@+id/imgLogoRfidMod"
-            android:layout_width="250dp"
-            android:layout_height="160dp"
+            android:layout_width="300dp"
+            android:layout_height="200dp"
+            android:contentDescription="Logo Shark"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toStartOf="@+id/fondoRfidMod"
             app:layout_constraintTop_toTopOf="@+id/fondoRfidMod"
             app:srcCompat="@drawable/logo_shark" />
 
@@ -49,6 +50,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="UID / CÓDIGO RFID"
@@ -85,6 +87,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="USUARIO ASOCIADO"
@@ -100,6 +103,7 @@
             android:layout_width="300dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
             android:hint="DEPARTAMENTO ASOCIADO"

@@ -33,9 +33,6 @@ class RegistroDepto : AppCompatActivity() {
         txtTelefono = findViewById(R.id.txtTelefono)
         btnGuardar = findViewById(R.id.btnGuardarDepto)
 
-        // Ocultar la lista en esta pantalla de ingreso (si se usa activity_departamentos.xml)
-        findViewById<ListView>(R.id.listaDeptos)?.visibility = android.view.View.GONE
-
         btnGuardar.setOnClickListener {
             val num = txtNumero.text.toString().trim()
             val torre = txtTorre.text.toString().trim()
