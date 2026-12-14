@@ -27,6 +27,13 @@ class MenuPrincipal : AppCompatActivity() {
             insets
         }
 
+        // Programar sincronización automática en segundo plano al entrar al menú principal
+        try {
+            Sincronizacion.programar(applicationContext)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
         botonCrud = findViewById(R.id.botonCrud)
         botonSensor = findViewById(R.id.botonSensor)
         botonDeptos = findViewById(R.id.botonDeptos)

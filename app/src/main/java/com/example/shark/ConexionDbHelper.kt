@@ -3,6 +3,7 @@ package com.example.shark
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -75,6 +76,7 @@ enum class ResultadoNube {
     SIN_CONEXION    // no hubo internet o el servidor no respondió bien
 }
 
+// Habla con las APIs de la nube. Son llamadas "bloqueantes": nunca usarlas en el hilo principal.
 object ApiNube {
     private const val BASE = "http://52.71.146.29/"
 
@@ -86,6 +88,7 @@ object ApiNube {
             )
         )
 
+    // emailActual = el correo con el que la nube conoce hoy a este usuario
     fun modificar(
         emailActual: String, nombre: String, apellido: String, emailNuevo: String, clave: String
     ): ResultadoNube =
@@ -106,6 +109,7 @@ object ApiNube {
         else -> ResultadoNube.SIN_CONEXION
     }
 
+    // Devuelve el campo "estado" de la respuesta, o null si no hubo conexión / respuesta válida
     private fun llamar(archivo: String, vararg params: Pair<String, String>): String? {
         val conexion = URL(BASE + archivo).openConnection() as HttpURLConnection
         return try {
@@ -124,7 +128,7 @@ object ApiNube {
                 null
             } else {
                 val texto = conexion.inputStream.bufferedReader().use { it.readText() }
-                org.json.JSONObject(texto).getString("estado")
+                JSONObject(texto).getString("estado")
             }
         } catch (e: Exception) {
             null
