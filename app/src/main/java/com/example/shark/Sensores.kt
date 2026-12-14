@@ -1,194 +1,154 @@
 package com.example.shark
 
-import android.content.Context
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
-import android.icu.text.SimpleDateFormat
-import android.icu.util.Calendar
+import android.graphics.Color
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.widget.ImageView
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.android.volley.DefaultRetryPolicy
-import com.android.volley.Request
-import com.android.volley.RequestQueue
-import com.android.volley.VolleyError
-import com.android.volley.toolbox.JsonObjectRequest
-import com.android.volley.toolbox.Volley
-import org.json.JSONException
+import cn.pedant.SweetAlert.SweetAlertDialog
+import org.json.JSONArray
 import org.json.JSONObject
+
+data class SensorRfid(
+    val codigo: String,
+    val depto: String,
+    val usuario: String,
+    val tipo: String,
+    var estado: String
+)
 
 class Sensores : AppCompatActivity() {
 
-    // Todo vive DENTRO de la Activity: al cerrarla, nada queda corriendo por su cuenta
-    private lateinit var fecha: TextView
-    private lateinit var temp: TextView
-    private lateinit var hum: TextView
-    private lateinit var imagenTemp: ImageView
-    private lateinit var ampolleta_off: ImageView
-    private lateinit var linterna_off: ImageView
-    private lateinit var datos: RequestQueue
-
-    private val mHandler = Handler(Looper.getMainLooper())
-
-    // true mientras hay una petición en curso (evita acumular peticiones si el servidor tarda)
-    private var pidiendo = false
-
-    private var estadoAmpolleta = false
-    private var estadoLinterna = false
-
-    companion object {
-        private const val INTERVALO_MS = 2000L   // cada cuánto se refrescan los datos
-    }
-
-    // Ciclo de refresco: se ejecuta, pide los datos y se vuelve a programar
-    private val refrescar = object : Runnable {
-        override fun run() {
-            fecha.text = fechahora()
-            obtenerDatos()
-            mHandler.postDelayed(this, INTERVALO_MS)
-        }
-    }
+    private val tipos = arrayOf("Tarjeta", "Llavero")
+    private val estados = arrayOf("ACTIVO", "INACTIVO", "PERDIDO", "BLOQUEADO")
+    private val sensores = ArrayList<SensorRfid>()
+    private lateinit var lista: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_sensores)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        fecha = findViewById(R.id.txt_fecha)
-        temp = findViewById(R.id.txt_temp)
-        hum = findViewById(R.id.txt_humedad)
-        imagenTemp = findViewById(R.id.imagen_temp)
-        ampolleta_off = findViewById(R.id.ampolleta_off)
-        linterna_off = findViewById(R.id.linterna_off)
+        val codigo = findViewById<EditText>(R.id.txt_codigo)
+        val depto = findViewById<EditText>(R.id.txt_depto)
+        val usuario = findViewById<EditText>(R.id.txt_usuario)
+        val tipo = findViewById<Spinner>(R.id.sp_tipo)
+        val estado = findViewById<Spinner>(R.id.sp_estado)
+        lista = findViewById(R.id.lista_sensores)
 
-        datos = Volley.newRequestQueue(this)
+        tipo.adapter = ArrayAdapter(tipo.context, android.R.layout.simple_spinner_dropdown_item, tipos)
+        estado.adapter = ArrayAdapter(estado.context, android.R.layout.simple_spinner_dropdown_item, estados)
 
-        ampolleta_off.setOnClickListener {
-            if (estadoAmpolleta) {
-                ampolleta_off.setImageResource(R.drawable.bombilla_apagada)
-                estadoAmpolleta = false
-            } else {
-                ampolleta_off.setImageResource(R.drawable.bombilla_encendida)
-                estadoAmpolleta = true
-            }
-        }
+        cargar()
+        dibujar()
 
-        linterna_off.setOnClickListener {
-            if (estadoLinterna) {
-                linterna_off.setImageResource(R.drawable.linterna_apagada)
-                apagarLinterna()
-                estadoLinterna = false
-            } else {
-                linterna_off.setImageResource(R.drawable.linterna_encendida)
-                encenderLinterna()
-                estadoLinterna = true
-            }
-        }
-    }
+        findViewById<Button>(R.id.boton_guardar).setOnClickListener {
+            val uid = codigo.text.toString().replace(" ", "").replace(":", "").uppercase()
+            val dep = depto.text.toString().trim()
+            val usu = usuario.text.toString().trim()
 
-    // El refresco corre solo mientras la pantalla está visible
-    override fun onResume() {
-        super.onResume()
-        // Quita cualquier ciclo pendiente antes de empezar, así nunca hay dos a la vez
-        mHandler.removeCallbacks(refrescar)
-        mHandler.post(refrescar)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        mHandler.removeCallbacks(refrescar)
-        datos.cancelAll(this)
-        pidiendo = false
-    }
-
-    fun fechahora(): String {
-        val c: Calendar = Calendar.getInstance()
-        // yyyy = año normal (YYYY es el "año de la semana" y falla a fin de año)
-        val sdf = SimpleDateFormat("dd MMMM yyyy, hh:mm:ss a")
-        return sdf.format(c.time)
-    }
-
-    private fun obtenerDatos() {
-        // Si la petición anterior aún no responde, no se lanza otra
-        if (pidiendo) return
-        pidiendo = true
-
-        val url = "https://www.pnk.cl/muestra_datos.php"
-        val request = JsonObjectRequest(
-            Request.Method.GET, url, null,
-            { response: JSONObject ->
-                pidiendo = false
-                try {
-                    temp.text = "${response.getString("temperatura")} C"
-                    hum.text = "${response.getString("humedad")} %"
-
-                    val valor = response.getString("temperatura").toFloat()
-                    cambiarImagen(valor)
-
-                } catch (e: JSONException) {
-                    e.printStackTrace()
-                } catch (e: NumberFormatException) {
-                    e.printStackTrace()
+            when {
+                uid.isEmpty() || dep.isEmpty() || usu.isEmpty() ->
+                    aviso("Faltan datos", "Completa todos los campos.")
+                !uid.matches(Regex("[0-9A-F]{8}|[0-9A-F]{14}|[0-9A-F]{20}")) ->
+                    aviso("Código inválido", "Usa 8, 14 o 20 caracteres (0-9 y A-F).")
+                sensores.any { it.codigo == uid } ->
+                    aviso("Sensor repetido", "Ese código ya está registrado.")
+                else -> {
+                    sensores.add(
+                        SensorRfid(uid, dep, usu, tipo.selectedItem.toString(), estado.selectedItem.toString())
+                    )
+                    guardar()
+                    dibujar()
+                    codigo.text.clear()
+                    depto.text.clear()
+                    usuario.text.clear()
+                    Toast.makeText(this, "Sensor registrado", Toast.LENGTH_SHORT).show()
                 }
-            },
-            { error: VolleyError ->
-                pidiendo = false
-                error.printStackTrace()
             }
-        )
-
-        // Sin reintentos: el siguiente ciclo ya vuelve a pedir los datos
-        request.retryPolicy = DefaultRetryPolicy(3000, 0, 1f)
-        request.tag = this
-        datos.add(request)
-    }
-
-    private fun cambiarImagen(valor: Float) {
-        if (valor >= 20) {
-            imagenTemp.setImageResource(R.drawable.temperatura_alta)
-        } else {
-            imagenTemp.setImageResource(R.drawable.temperatura_baja)
         }
     }
 
-    private fun encenderLinterna() {
-        cambiarLinterna(true)
-    }
+    private fun dibujar() {
+        lista.removeAllViews()
+        sensores.forEach { sensor ->
+            val item = layoutInflater.inflate(R.layout.item_sensor, lista, false)
+            item.findViewById<TextView>(R.id.item_titulo).text = "${sensor.tipo} ${sensor.codigo}"
+            item.findViewById<TextView>(R.id.item_detalle).text =
+                "Depto ${sensor.depto}, ${sensor.usuario}"
 
-    private fun apagarLinterna() {
-        cambiarLinterna(false)
-    }
+            val txtEstado = item.findViewById<TextView>(R.id.item_estado)
+            txtEstado.text = sensor.estado
+            txtEstado.setTextColor(
+                Color.parseColor(
+                    when (sensor.estado) {
+                        "ACTIVO" -> "#2E7D32"
+                        "INACTIVO" -> "#757575"
+                        "PERDIDO" -> "#E65100"
+                        else -> "#C62828"
+                    }
+                )
+            )
 
-    private fun cambiarLinterna(encendida: Boolean) {
-        try {
-            val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-
-            val cameraId = cameraManager.cameraIdList.firstOrNull { id ->
-                cameraManager.getCameraCharacteristics(id)
-                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            item.setOnClickListener {
+                AlertDialog.Builder(this)
+                    .setTitle("Estado de ${sensor.codigo}")
+                    .setItems(estados) { _, i ->
+                        sensor.estado = estados[i]
+                        guardar()
+                        dibujar()
+                    }
+                    .show()
             }
-
-            if (cameraId != null) {
-                cameraManager.setTorchMode(cameraId, encendida)
-            } else {
-                Toast.makeText(this, "No hay flash disponible", Toast.LENGTH_SHORT).show()
-            }
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "No se pudo cambiar la linterna", Toast.LENGTH_SHORT).show()
+            lista.addView(item)
         }
+    }
+
+    private fun guardar() {
+        val datos = JSONArray()
+        sensores.forEach {
+            datos.put(
+                JSONObject()
+                    .put("codigo", it.codigo)
+                    .put("depto", it.depto)
+                    .put("usuario", it.usuario)
+                    .put("tipo", it.tipo)
+                    .put("estado", it.estado)
+            )
+        }
+        getSharedPreferences("shark", MODE_PRIVATE).edit()
+            .putString("sensores", datos.toString()).apply()
+    }
+
+    private fun cargar() {
+        val texto = getSharedPreferences("shark", MODE_PRIVATE).getString("sensores", "[]")
+        val datos = JSONArray(texto)
+        for (i in 0 until datos.length()) {
+            val o = datos.getJSONObject(i)
+            sensores.add(
+                SensorRfid(
+                    o.getString("codigo"), o.getString("depto"), o.getString("usuario"),
+                    o.getString("tipo"), o.getString("estado")
+                )
+            )
+        }
+    }
+
+    private fun aviso(titulo: String, mensaje: String) {
+        SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+            .setTitleText(titulo)
+            .setContentText(mensaje)
+            .setConfirmText("Entiendo")
+            .show()
     }
 }

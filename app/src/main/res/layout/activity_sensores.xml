@@ -1,127 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FFFFFF"
-    tools:context=".Sensores">
+    android:theme="@style/ThemeOverlay.Material3.Light">
 
-    <TextView
-        android:id="@+id/txt_temp"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="92dp"
-        android:fontFamily="sans-serif-black"
-        android:text="TextView"
-        android:textColor="#000000"
-        android:textSize="24sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.432"
-        app:layout_constraintStart_toEndOf="@+id/imagen_temp"
-        app:layout_constraintTop_toBottomOf="@+id/txt_humedad" />
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
 
-    <TextView
-        android:id="@+id/tituloDesarrollador2"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-black"
-        android:text="DATOS SENSORES"
-        android:textAlignment="center"
-        android:textColor="#000000"
-        android:textSize="20sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/fondoSensor" />
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:background="@drawable/fondo_morado"
+            android:src="@drawable/logo_shark" />
 
-    <View
-        android:id="@+id/fondoSensor"
-        android:layout_width="0dp"
-        android:layout_height="200dp"
-        android:background="@drawable/fondo_morado"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="sans-serif-black"
+            android:text="GESTIÓN DE SENSORES"
+            android:textColor="#000000"
+            android:textSize="22sp" />
 
-    <ImageView
-        android:id="@+id/imageView8"
-        android:layout_width="300dp"
-        android:layout_height="200dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/logo_shark" />
+        <EditText
+            android:id="@+id/txt_codigo"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/cuadro_codigo"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:hint="CÓDIGO UID"
+            android:inputType="textCapCharacters"
+            android:textColor="#000000" />
 
-    <TextView
-        android:id="@+id/txt_fecha"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:fontFamily="sans-serif-black"
-        android:text="TextView"
-        android:textColor="#000000"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.498"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tituloDesarrollador2" />
+        <EditText
+            android:id="@+id/txt_depto"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/cuadro_codigo"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:hint="DEPARTAMENTO"
+            android:inputType="text"
+            android:textColor="#000000" />
 
-    <ImageView
-        android:id="@+id/imagen_humedad"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:layout_marginTop="36dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.244"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/txt_fecha"
-        app:srcCompat="@drawable/humedad" />
+        <EditText
+            android:id="@+id/txt_usuario"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/cuadro_codigo"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:hint="NOMBRE DEL USUARIO"
+            android:inputType="textCapWords"
+            android:textColor="#000000" />
 
-    <ImageView
-        android:id="@+id/imagen_temp"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:layout_marginTop="15dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.244"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/imagen_humedad"
-        app:srcCompat="@drawable/temperatura_alta" />
+        <Spinner
+            android:id="@+id/sp_tipo"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/cuadro_codigo" />
 
-    <TextView
-        android:id="@+id/txt_humedad"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="64dp"
-        android:fontFamily="sans-serif-black"
-        android:text="TextView"
-        android:textColor="#000000"
-        android:textSize="24sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.432"
-        app:layout_constraintStart_toEndOf="@+id/imagen_humedad"
-        app:layout_constraintTop_toBottomOf="@+id/txt_fecha" />
+        <Spinner
+            android:id="@+id/sp_estado"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/cuadro_codigo" />
 
-    <ImageView
-        android:id="@+id/ampolleta_off"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:layout_marginTop="52dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.244"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/imagen_temp"
-        app:srcCompat="@drawable/bombilla_apagada" />
+        <Button
+            android:id="@+id/boton_guardar"
+            android:layout_width="250dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="#CA45D7"
+            android:fontFamily="sans-serif-black"
+            android:text="REGISTRAR SENSOR"
+            android:textColor="#FFFFFF" />
 
-    <ImageView
-        android:id="@+id/linterna_off"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:layout_marginTop="88dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.437"
-        app:layout_constraintStart_toEndOf="@+id/ampolleta_off"
-        app:layout_constraintTop_toBottomOf="@+id/txt_temp"
-        app:srcCompat="@drawable/linterna_apagada" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Toca un sensor para cambiar su estado"
+            android:textColor="#666666" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <LinearLayout
+            android:id="@+id/lista_sensores"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

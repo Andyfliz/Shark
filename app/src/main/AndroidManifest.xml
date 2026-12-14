@@ -30,14 +30,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".Principal"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".Usuarios"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".Recuperar"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
@@ -72,10 +64,6 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".Modificar"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".Listado"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
