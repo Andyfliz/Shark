@@ -8,13 +8,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-private lateinit var botonCrud: Button
-
-private lateinit var botonDesarrollador: Button
-
-private lateinit var botonSensor: Button
-
 class MenuPrincipal : AppCompatActivity() {
+
+    private lateinit var botonCrud: Button
+    private lateinit var botonSensor: Button
+    private lateinit var botonDeptos: Button
+    private lateinit var botonHistorial: Button
+    private lateinit var botonBarra: Button
+    private lateinit var botonDesarrollador: Button
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -26,23 +28,34 @@ class MenuPrincipal : AppCompatActivity() {
         }
 
         botonCrud = findViewById(R.id.botonCrud)
-        botonDesarrollador = findViewById(R.id.botonDesarrollador)
         botonSensor = findViewById(R.id.botonSensor)
+        botonDeptos = findViewById(R.id.botonDeptos)
+        botonHistorial = findViewById(R.id.botonHistorial)
+        botonBarra = findViewById(R.id.botonBarra)
+        botonDesarrollador = findViewById(R.id.botonDesarrollador)
 
         botonCrud.setOnClickListener {
-            val intent = Intent(this, MenuUsuarios::class.java)
-            startActivity(intent)
-        }
-
-        botonDesarrollador.setOnClickListener {
-            val intent = Intent(this, Desarrollador::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, MenuUsuarios::class.java))
         }
 
         botonSensor.setOnClickListener {
-            val intent = Intent(this, Sensores::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, MenuRfid::class.java))
         }
 
+        botonDeptos.setOnClickListener {
+            startActivity(Intent(this, MenuDepartamentos::class.java))
+        }
+
+        botonHistorial.setOnClickListener {
+            startActivity(Intent(this, HistorialAccesos::class.java))
+        }
+
+        botonBarra.setOnClickListener {
+            startActivity(Intent(this, ControlBarra::class.java))
+        }
+
+        botonDesarrollador.setOnClickListener {
+            startActivity(Intent(this, Desarrollador::class.java))
+        }
     }
 }

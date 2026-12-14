@@ -1,0 +1,146 @@
+package com.example.shark
+
+import android.content.ContentValues
+import android.os.Bundle
+import android.widget.*
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import cn.pedant.SweetAlert.SweetAlertDialog
+
+class ModificarRfid : AppCompatActivity() {
+
+    private lateinit var txtCodigo: EditText
+    private lateinit var spTipo: Spinner
+    private lateinit var txtUsuario: EditText
+    private lateinit var txtDepto: EditText
+    private lateinit var spEstado: Spinner
+    private lateinit var btnModificar: Button
+    private lateinit var btnEliminar: Button
+
+    private var rfidId = -1
+    private val tipos = arrayOf("Tarjeta", "Llavero")
+    private val estados = arrayOf("ACTIVO", "INACTIVO", "PERDIDO", "BLOQUEADO")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_modificar_rfid)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        txtCodigo = findViewById(R.id.txtCodigoRfidMod)
+        spTipo = findViewById(R.id.spTipoRfidMod)
+        txtUsuario = findViewById(R.id.txtUsuarioRfidMod)
+        txtDepto = findViewById(R.id.txtDeptoRfidMod)
+        spEstado = findViewById(R.id.spEstadoRfidMod)
+        btnModificar = findViewById(R.id.btnModificarRfid)
+        btnEliminar = findViewById(R.id.btnEliminarRfid)
+
+        spTipo.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, tipos)
+        spEstado.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, estados)
+
+        rfidId = intent.getIntExtra("id", -1)
+        val codigo = intent.getStringExtra("codigo") ?: ""
+        val depto = intent.getStringExtra("depto") ?: ""
+        val usuario = intent.getStringExtra("usuario") ?: ""
+        val tipo = intent.getStringExtra("tipo") ?: "Tarjeta"
+        val estado = intent.getStringExtra("estado") ?: "ACTIVO"
+
+        txtCodigo.setText(codigo)
+        txtUsuario.setText(usuario)
+        txtDepto.setText(depto)
+        spTipo.setSelection(tipos.indexOf(tipo).coerceAtLeast(0))
+        spEstado.setSelection(estados.indexOf(estado).coerceAtLeast(0))
+
+        btnModificar.setOnClickListener {
+            val newCodigo = txtCodigo.text.toString().trim().uppercase()
+            val newTipo = spTipo.selectedItem.toString()
+            val newUsuario = txtUsuario.text.toString().trim()
+            val newDepto = txtDepto.text.toString().trim()
+            val newEstado = spEstado.selectedItem.toString()
+
+            if (newCodigo.isEmpty() || newUsuario.isEmpty() || newDepto.isEmpty()) {
+                SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+                    .setTitleText("Campos incompletos")
+                    .setContentText("Por favor completa todos los campos.")
+                    .show()
+            } else {
+                confirmarModificar(newCodigo, newTipo, newUsuario, newDepto, newEstado)
+            }
+        }
+
+        btnEliminar.setOnClickListener {
+            confirmarEliminar()
+        }
+    }
+
+    private fun confirmarModificar(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
+        SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+            .setTitleText("¿Modificar dispositivo?")
+            .setContentText("¿Deseas guardar los cambios de este RFID?")
+            .setConfirmText("Sí, modificar")
+            .setCancelText("Cancelar")
+            .setConfirmClickListener { dialog ->
+                dialog.dismissWithAnimation()
+                try {
+                    val db = ConexionDbHelper(this).writableDatabase
+                    val values = ContentValues().apply {
+                        put("CODIGO", codigo)
+                        put("DEPTO", depto)
+                        put("USUARIO", usuario)
+                        put("TIPO", tipo)
+                        put("ESTADO", estado)
+                    }
+                    db.update("RFID_CARDS", values, "ID=?", arrayOf(rfidId.toString()))
+                    db.close()
+
+                    SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
+                        .setTitleText("¡Modificado!")
+                        .setContentText("El dispositivo RFID se actualizó correctamente.")
+                        .setConfirmText("Aceptar")
+                        .setConfirmClickListener {
+                            it.dismissWithAnimation()
+                            finish()
+                        }
+                        .show()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+            .show()
+    }
+
+    private fun confirmarEliminar() {
+        SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+            .setTitleText("¿Eliminar dispositivo?")
+            .setContentText("¿Estás seguro de eliminar esta tarjeta o llavero RFID?")
+            .setConfirmText("Sí, eliminar")
+            .setCancelText("Cancelar")
+            .setConfirmClickListener { dialog ->
+                dialog.dismissWithAnimation()
+                try {
+                    val db = ConexionDbHelper(this).writableDatabase
+                    db.delete("RFID_CARDS", "ID=?", arrayOf(rfidId.toString()))
+                    db.close()
+
+                    SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
+                        .setTitleText("¡Eliminado!")
+                        .setContentText("El dispositivo RFID ha sido eliminado.")
+                        .setConfirmText("Aceptar")
+                        .setConfirmClickListener {
+                            it.dismissWithAnimation()
+                            finish()
+                        }
+                        .show()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+            .show()
+    }
+}
