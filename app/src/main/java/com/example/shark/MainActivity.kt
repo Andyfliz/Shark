@@ -84,6 +84,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun mostrarExito() {
+        val correoIngresado = usu.text.toString().trim()
+        SesionShark.guardarSesion(this, correoIngresado)
+
         val dialog = SweetAlertDialog(
             this,
             SweetAlertDialog.SUCCESS_TYPE

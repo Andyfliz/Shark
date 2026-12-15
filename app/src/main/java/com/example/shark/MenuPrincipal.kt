@@ -2,6 +2,7 @@ package com.example.shark
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +18,11 @@ class MenuPrincipal : AppCompatActivity() {
     private lateinit var botonBarra: Button
     private lateinit var botonDesarrollador: Button
 
+    override fun onResume() {
+        super.onResume()
+        aplicarPermisosRol()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -27,7 +33,6 @@ class MenuPrincipal : AppCompatActivity() {
             insets
         }
 
-        // Programar sincronización automática en segundo plano al entrar al menú principal
         try {
             Sincronizacion.programar(applicationContext)
         } catch (e: Exception) {
@@ -40,6 +45,8 @@ class MenuPrincipal : AppCompatActivity() {
         botonHistorial = findViewById(R.id.botonHistorial)
         botonBarra = findViewById(R.id.botonBarra)
         botonDesarrollador = findViewById(R.id.botonDesarrollador)
+
+        aplicarPermisosRol()
 
         botonCrud.setOnClickListener {
             startActivity(Intent(this, MenuUsuarios::class.java))
@@ -63,6 +70,21 @@ class MenuPrincipal : AppCompatActivity() {
 
         botonDesarrollador.setOnClickListener {
             startActivity(Intent(this, Desarrollador::class.java))
+        }
+    }
+
+    private fun aplicarPermisosRol() {
+        val rol = SesionShark.getRol(this)
+        if (rol.equals("OPERADOR", ignoreCase = true)) {
+            // Ocultar opciones administrativas sensibles
+            botonCrud.visibility = View.GONE
+            botonSensor.visibility = View.GONE
+            botonDeptos.visibility = View.GONE
+        } else {
+            // Mostrar todas las opciones para ADMIN
+            botonCrud.visibility = View.VISIBLE
+            botonSensor.visibility = View.VISIBLE
+            botonDeptos.visibility = View.VISIBLE
         }
     }
 }

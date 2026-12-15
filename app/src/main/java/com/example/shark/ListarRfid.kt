@@ -150,7 +150,6 @@ class ListarRfid : AppCompatActivity() {
                                 )
                             )
                         }
-                        sincronizarCopiaLocal(listaRemota)
                         todos.clear()
                         todos.addAll(listaRemota)
                         filtrar(buscador.text.toString())
@@ -177,14 +176,7 @@ class ListarRfid : AppCompatActivity() {
             db.rawQuery("SELECT ID, CODIGO, DEPTO, USUARIO, TIPO, ESTADO FROM RFID_CARDS ORDER BY ID DESC", null).use { c ->
                 while (c.moveToNext()) {
                     todos.add(
-                        DispositivoRfid(
-                            c.getInt(0),
-                            c.getString(1),
-                            c.getString(2),
-                            c.getString(3),
-                            c.getString(4),
-                            c.getString(5)
-                        )
+                        DispositivoRfid(c.getInt(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5))
                     )
                 }
             }
@@ -195,49 +187,22 @@ class ListarRfid : AppCompatActivity() {
         filtrar(buscador.text.toString())
     }
 
-    private fun sincronizarCopiaLocal(lista: List<DispositivoRfid>) {
-        try {
-            val db = ConexionDbHelper(this).writableDatabase
-            db.beginTransaction()
-            try {
-                for (item in lista) {
-                    val exists = db.rawQuery("SELECT 1 FROM RFID_CARDS WHERE CODIGO=?", arrayOf(item.codigo)).use { it.count > 0 }
-                    if (!exists) {
-                        val values = ContentValues().apply {
-                            put("CODIGO", item.codigo)
-                            put("DEPTO", item.depto)
-                            put("USUARIO", item.usuario)
-                            put("TIPO", item.tipo)
-                            put("ESTADO", item.estado)
-                        }
-                        db.insert("RFID_CARDS", null, values)
-                    } else {
-                        val values = ContentValues().apply {
-                            put("DEPTO", item.depto)
-                            put("USUARIO", item.usuario)
-                            put("TIPO", item.tipo)
-                            put("ESTADO", item.estado)
-                        }
-                        db.update("RFID_CARDS", values, "CODIGO=?", arrayOf(item.codigo))
-                    }
-                }
-                db.setTransactionSuccessful()
-            } finally {
-                db.endTransaction()
-                db.close()
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     private fun filtrar(texto: String) {
         val query = texto.lowercase().trim()
+        val deptoUsuario = SesionShark.getDepartamento(this)
+        val esAdmin = SesionShark.getRol(this).equals("ADMIN", ignoreCase = true) && (deptoUsuario.isBlank() || deptoUsuario == "ADMIN")
+
         visibles.clear()
-        if (query.isEmpty()) {
-            visibles.addAll(todos)
+        val baseList = if (esAdmin) {
+            todos
         } else {
-            visibles.addAll(todos.filter {
+            todos.filter { it.depto.equals(deptoUsuario, ignoreCase = true) }
+        }
+
+        if (query.isEmpty()) {
+            visibles.addAll(baseList)
+        } else {
+            visibles.addAll(baseList.filter {
                 it.codigo.lowercase().contains(query) ||
                         it.usuario.lowercase().contains(query) ||
                         it.depto.lowercase().contains(query) ||
