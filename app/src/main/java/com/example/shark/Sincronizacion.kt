@@ -3,6 +3,7 @@ package com.example.shark
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -10,6 +11,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+
+private const val TAG_SYNC = "SYNC_SHARK"
 
 object Sincronizacion {
 
@@ -29,8 +33,10 @@ object Sincronizacion {
                 request
             )
 
+            Log.i(TAG_SYNC, "Solicitud de sincronización programada")
+
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e(TAG_SYNC, "Error al programar sincronización", e)
         }
     }
 }
@@ -52,6 +58,8 @@ class SyncWorker(
 
     override fun doWork(): Result {
 
+        Log.i(TAG_SYNC, "========== INICIO SYNC WORKER ==========")
+
         val dbHelper = ConexionDbHelper(applicationContext)
         var db: SQLiteDatabase? = null
 
@@ -59,8 +67,8 @@ class SyncWorker(
 
             db = dbHelper.writableDatabase
 
-            // 1. Obtener todos los usuarios pendientes.
             val pendientes = mutableListOf<UsuarioPendiente>()
+            val conflictos = mutableListOf<Int>()
 
             db.rawQuery(
                 """
@@ -96,14 +104,21 @@ class SyncWorker(
                 }
             }
 
-            // 2. Procesar cada usuario pendiente.
+            Log.i(
+                TAG_SYNC,
+                "Usuarios pendientes encontrados: ${pendientes.size}"
+            )
+
             for (usuario in pendientes) {
+
+                Log.i(
+                    TAG_SYNC,
+                    "Procesando ID=${usuario.id}, estado=${usuario.estado}"
+                )
 
                 val resultado = when (usuario.estado) {
 
-                    // CREAR USUARIO EN LA NUBE
                     EstadoSync.PENDIENTE_CREAR -> {
-
                         ApiNube.registrar(
                             usuario.nombre,
                             usuario.apellido,
@@ -112,9 +127,7 @@ class SyncWorker(
                         )
                     }
 
-                    // MODIFICAR USUARIO EN LA NUBE
                     EstadoSync.PENDIENTE_MODIFICAR -> {
-
                         ApiNube.modificar(
                             usuario.emailNube,
                             usuario.nombre,
@@ -124,14 +137,17 @@ class SyncWorker(
                         )
                     }
 
-                    // ELIMINAR USUARIO DE LA NUBE
                     EstadoSync.PENDIENTE_ELIMINAR -> {
-
                         ApiNube.eliminar(usuario.emailNube)
                     }
 
                     else -> continue
                 }
+
+                Log.i(
+                    TAG_SYNC,
+                    "Resultado ID=${usuario.id}: $resultado"
+                )
 
                 when (resultado) {
 
@@ -139,7 +155,6 @@ class SyncWorker(
 
                         when (usuario.estado) {
 
-                            // El usuario ya existe en ambos lados.
                             EstadoSync.PENDIENTE_CREAR,
                             EstadoSync.PENDIENTE_MODIFICAR -> {
 
@@ -155,9 +170,13 @@ class SyncWorker(
                                         usuario.id
                                     )
                                 )
+
+                                Log.i(
+                                    TAG_SYNC,
+                                    "ID=${usuario.id} sincronizado correctamente"
+                                )
                             }
 
-                            // El usuario ya fue eliminado de la nube.
                             EstadoSync.PENDIENTE_ELIMINAR -> {
 
                                 db.delete(
@@ -165,30 +184,65 @@ class SyncWorker(
                                     "ID = ?",
                                     arrayOf(usuario.id.toString())
                                 )
+
+                                Log.i(
+                                    TAG_SYNC,
+                                    "ID=${usuario.id} eliminado localmente"
+                                )
                             }
                         }
                     }
 
-                    // No hay conexión o el servidor no respondió.
                     ResultadoNube.SIN_CONEXION -> {
+
+                        Log.e(
+                            TAG_SYNC,
+                            "Error de comunicación. Se reintentará."
+                        )
+
                         return Result.retry()
                     }
 
-                    // Conflicto de correo: se conserva el pendiente
-                    // para no perder ni sobrescribir información.
                     ResultadoNube.EXISTE -> {
-                        // No se modifica el estado local.
+
+                        conflictos.add(usuario.id)
+
+                        Log.w(
+                            TAG_SYNC,
+                            "Conflicto en ID=${usuario.id}. " +
+                                    "Se conserva como pendiente."
+                        )
                     }
                 }
             }
 
-            // Todas las operaciones se procesaron.
-            // Los posibles conflictos permanecen pendientes.
-            Result.success()
+            if (conflictos.isNotEmpty()) {
+
+                val ids = conflictos.joinToString(",")
+
+                Log.e(
+                    TAG_SYNC,
+                    "Sincronización finalizada con conflictos. IDs: $ids"
+                )
+
+                Result.failure(
+                    workDataOf("conflictos_ids" to ids)
+                )
+
+            } else {
+
+                Log.i(
+                    TAG_SYNC,
+                    "========== SINCRONIZACIÓN COMPLETADA =========="
+                )
+
+                Result.success()
+            }
 
         } catch (e: Exception) {
 
-            e.printStackTrace()
+            Log.e(TAG_SYNC, "Error durante la sincronización", e)
+
             Result.retry()
 
         } finally {
@@ -198,4 +252,3 @@ class SyncWorker(
         }
     }
 }
-
