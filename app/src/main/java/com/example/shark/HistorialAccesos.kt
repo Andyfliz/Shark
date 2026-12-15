@@ -110,8 +110,12 @@ class HistorialAccesos : AppCompatActivity() {
 
         btnSimular.setOnClickListener {
             val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
-            val deptosEjemplo = arrayOf("101", "204", "305", "512", "1001")
-            val deptoAleatorio = deptosEjemplo.random()
+            val deptoUsuario = SesionShark.getDepartamento(this)
+            val deptoAleatorio = if (deptoUsuario.isNotBlank() && deptoUsuario != "TODOS" && deptoUsuario != "ADMIN") {
+                deptoUsuario
+            } else {
+                arrayOf("101", "204", "305", "512", "1001").random()
+            }
             val rfidAleatorio = "RFID-" + (100000..999999).random()
             val tipos = arrayOf("RFID", "Tarjeta", "Llavero")
             val tipoAleatorio = tipos.random()
@@ -221,11 +225,21 @@ class HistorialAccesos : AppCompatActivity() {
 
     private fun filtrar(texto: String) {
         val query = texto.lowercase().trim()
+        val rol = SesionShark.getRol(this)
+        val deptoUsuario = SesionShark.getDepartamento(this)
+        val esAdminGlobal = rol.equals("SUPER_ADMIN", ignoreCase = true) || (rol.equals("ADMIN", ignoreCase = true) && (deptoUsuario.isBlank() || deptoUsuario.equals("TODOS", ignoreCase = true)))
+
         visibles.clear()
-        if (query.isEmpty()) {
-            visibles.addAll(todos)
+        val baseList = if (esAdminGlobal) {
+            todos
         } else {
-            visibles.addAll(todos.filter {
+            todos.filter { it.departamento.equals(deptoUsuario, ignoreCase = true) }
+        }
+
+        if (query.isEmpty()) {
+            visibles.addAll(baseList)
+        } else {
+            visibles.addAll(baseList.filter {
                 it.rfidCodigo.lowercase().contains(query) ||
                         it.departamento.lowercase().contains(query) ||
                         it.estado.lowercase().contains(query) ||

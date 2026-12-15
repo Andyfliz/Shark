@@ -18,12 +18,13 @@ class RegistroRfid : AppCompatActivity() {
     private lateinit var txtCodigo: EditText
     private lateinit var spTipo: Spinner
     private lateinit var txtUsuario: EditText
-    private lateinit var txtDepto: EditText
+    private lateinit var spDepto: Spinner
     private lateinit var spEstado: Spinner
     private lateinit var btnRegistrar: Button
 
     private val tipos = arrayOf("Tarjeta", "Llavero")
     private val estados = arrayOf("ACTIVO", "INACTIVO", "PERDIDO", "BLOQUEADO")
+    private val listaDepartamentos = ArrayList<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,30 +39,62 @@ class RegistroRfid : AppCompatActivity() {
         txtCodigo = findViewById(R.id.txtCodigoRfid)
         spTipo = findViewById(R.id.spTipoRfid)
         txtUsuario = findViewById(R.id.txtUsuarioRfid)
-        txtDepto = findViewById(R.id.txtDeptoRfid)
+        spDepto = findViewById(R.id.spDeptoRfid)
         spEstado = findViewById(R.id.spEstadoRfid)
         btnRegistrar = findViewById(R.id.btnRegistrarRfid)
 
         spTipo.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, tipos)
         spEstado.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, estados)
 
+        cargarDepartamentosSpinner()
+
         btnRegistrar.setOnClickListener {
             val codigo = txtCodigo.text.toString().trim().uppercase()
             val tipo = spTipo.selectedItem.toString()
             val usuario = txtUsuario.text.toString().trim()
-            val depto = txtDepto.text.toString().trim()
+            val depto = if (listaDepartamentos.isNotEmpty()) spDepto.selectedItem.toString() else ""
             val estado = spEstado.selectedItem.toString()
 
-            if (codigo.isEmpty() || usuario.isEmpty() || depto.isEmpty()) {
-                SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
-                    .setTitleText("Campos incompletos")
-                    .setContentText("Por favor completa el UID, usuario y departamento.")
-                    .setConfirmText("Entiendo")
-                    .show()
-            } else {
-                guardarRfidEnApiYLocal(codigo, tipo, usuario, depto, estado)
+            when {
+                codigo.isEmpty() || usuario.isEmpty() -> {
+                    SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+                        .setTitleText("Campos incompletos")
+                        .setContentText("Por favor completa el UID y el usuario.")
+                        .show()
+                }
+                listaDepartamentos.isEmpty() -> {
+                    SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+                        .setTitleText("Sin departamentos")
+                        .setContentText("Debe registrar al menos un departamento antes de asociar una tarjeta RFID.")
+                        .show()
+                }
+                else -> {
+                    guardarRfidEnApiYLocal(codigo, tipo, usuario, depto, estado)
+                }
             }
         }
+    }
+
+    private fun cargarDepartamentosSpinner() {
+        listaDepartamentos.clear()
+        try {
+            val db = ConexionDbHelper(this).readableDatabase
+            db.rawQuery("SELECT NUMERO FROM DEPARTAMENTOS ORDER BY NUMERO", null).use { c ->
+                while (c.moveToNext()) {
+                    listaDepartamentos.add(c.getString(0))
+                }
+            }
+            db.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        if (listaDepartamentos.isEmpty()) {
+            listaDepartamentos.add("101")
+        }
+
+        val deptoAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listaDepartamentos)
+        spDepto.adapter = deptoAdapter
     }
 
     private fun guardarRfidEnApiYLocal(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
@@ -80,34 +113,22 @@ class RegistroRfid : AppCompatActivity() {
         }
 
         val request = JsonObjectRequest(Request.Method.POST, url, jsonBody,
-            { response ->
+            { _ ->
                 pDialog.dismissWithAnimation()
-                try {
-                    if (response.optString("estado") == "ok") {
-                        guardarLocal(codigo, tipo, usuario, depto, estado)
-                        SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
-                            .setTitleText("¡Éxito!")
-                            .setContentText("Dispositivo RFID guardado correctamente.")
-                            .setConfirmText("Aceptar")
-                            .setConfirmClickListener {
-                                it.dismissWithAnimation()
-                                finish()
-                            }
-                            .show()
-                    } else {
-                        guardarLocal(codigo, tipo, usuario, depto, estado)
-                        mostrarExitoLocal()
+                guardarLocal(codigo, tipo, usuario, depto, estado)
+                SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
+                    .setTitleText("¡Éxito!")
+                    .setContentText("Dispositivo RFID guardado correctamente.")
+                    .setConfirmText("Aceptar")
+                    .setConfirmClickListener {
+                        it.dismissWithAnimation()
+                        finish()
                     }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    guardarLocal(codigo, tipo, usuario, depto, estado)
-                    mostrarExitoLocal()
-                }
+                    .show()
             },
             { error ->
                 pDialog.dismissWithAnimation()
                 error.printStackTrace()
-                // Fallback local sin internet
                 guardarLocal(codigo, tipo, usuario, depto, estado)
                 SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
                     .setTitleText("Sin conexión")
@@ -121,18 +142,6 @@ class RegistroRfid : AppCompatActivity() {
             }
         )
         Volley.newRequestQueue(this).add(request)
-    }
-
-    private fun mostrarExitoLocal() {
-        SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
-            .setTitleText("¡Guardado local!")
-            .setContentText("El dispositivo fue registrado en el dispositivo.")
-            .setConfirmText("Aceptar")
-            .setConfirmClickListener {
-                it.dismissWithAnimation()
-                finish()
-            }
-            .show()
     }
 
     private fun guardarLocal(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {

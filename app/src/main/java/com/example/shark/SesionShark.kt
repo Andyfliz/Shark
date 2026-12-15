@@ -6,17 +6,17 @@ object SesionShark {
     private const val PREF_NAME = "SharkSession"
     private const val KEY_EMAIL = "email"
     private const val KEY_NOMBRE = "nombre"
-    private const val KEY_ROL = "rol"
-    private const val KEY_DEPTO = "departamento"
+    private const val KEY_ROL = "rol" // "SUPER_ADMIN", "ADMIN", "OPERADOR"
+    private const val KEY_DEPTO = "departamento" // e.g. "101", "TODOS"
 
-    fun guardarSesion(context: Context, email: String, nombre: String = "", rol: String = "ADMIN", departamento: String = "ADMIN") {
+    fun guardarSesion(context: Context, email: String, nombre: String = "", rol: String = "ADMIN", departamento: String = "TODOS") {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        val determinedRol = if (email.contains("operador", ignoreCase = true) || email.contains("op@", ignoreCase = true)) {
-            "OPERADOR"
-        } else {
-            rol
+        val determinedRol = when {
+            email.contains("super", ignoreCase = true) || email.contains("root", ignoreCase = true) -> "SUPER_ADMIN"
+            email.contains("operador", ignoreCase = true) || email.contains("op@", ignoreCase = true) -> "OPERADOR"
+            else -> rol
         }
-        val determinedDepto = if (determinedRol == "OPERADOR" && departamento == "ADMIN") "101" else departamento
+        val determinedDepto = if (determinedRol == "SUPER_ADMIN") "TODOS" else departamento
 
         prefs.edit().apply {
             putString(KEY_EMAIL, email)
@@ -39,7 +39,7 @@ object SesionShark {
 
     fun getDepartamento(context: Context): String {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_DEPTO, "ADMIN") ?: "ADMIN"
+        return prefs.getString(KEY_DEPTO, "TODOS") ?: "TODOS"
     }
 
     fun limpiar(context: Context) {

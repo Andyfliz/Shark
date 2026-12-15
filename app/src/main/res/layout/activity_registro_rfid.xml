@@ -98,21 +98,26 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/spTipoRfid" />
 
-        <EditText
-            android:id="@+id/txtDeptoRfid"
+        <TextView
+            android:id="@+id/lblDepto"
             android:layout_width="300dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:autofillHints="name"
-            android:ems="10"
+            android:layout_marginTop="12dp"
             android:fontFamily="sans-serif-black"
-            android:hint="DEPARTAMENTO ASOCIADO"
-            android:inputType="text"
-            android:textAlignment="center"
-            android:textColor="#000000"
+            android:text="Departamento Asociado:"
+            android:textColor="#333333"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtUsuarioRfid" />
+
+        <Spinner
+            android:id="@+id/spDeptoRfid"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/lblDepto" />
 
         <TextView
             android:id="@+id/lblEstado"
@@ -124,7 +129,7 @@
             android:textColor="#333333"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/txtDeptoRfid" />
+            app:layout_constraintTop_toBottomOf="@+id/spDeptoRfid" />
 
         <Spinner
             android:id="@+id/spEstadoRfid"

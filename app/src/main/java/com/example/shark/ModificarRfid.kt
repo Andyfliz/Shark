@@ -18,7 +18,7 @@ class ModificarRfid : AppCompatActivity() {
     private lateinit var txtCodigo: EditText
     private lateinit var spTipo: Spinner
     private lateinit var txtUsuario: EditText
-    private lateinit var txtDepto: EditText
+    private lateinit var spDepto: Spinner
     private lateinit var spEstado: Spinner
     private lateinit var btnModificar: Button
     private lateinit var btnEliminar: Button
@@ -26,6 +26,7 @@ class ModificarRfid : AppCompatActivity() {
     private var rfidId = -1
     private val tipos = arrayOf("Tarjeta", "Llavero")
     private val estados = arrayOf("ACTIVO", "INACTIVO", "PERDIDO", "BLOQUEADO")
+    private val listaDepartamentos = ArrayList<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,13 +41,15 @@ class ModificarRfid : AppCompatActivity() {
         txtCodigo = findViewById(R.id.txtCodigoRfidMod)
         spTipo = findViewById(R.id.spTipoRfidMod)
         txtUsuario = findViewById(R.id.txtUsuarioRfidMod)
-        txtDepto = findViewById(R.id.txtDeptoRfidMod)
+        spDepto = findViewById(R.id.spDeptoRfidMod)
         spEstado = findViewById(R.id.spEstadoRfidMod)
         btnModificar = findViewById(R.id.btnModificarRfid)
         btnEliminar = findViewById(R.id.btnEliminarRfid)
 
         spTipo.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, tipos)
         spEstado.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, estados)
+
+        cargarDepartamentosSpinner()
 
         rfidId = intent.getIntExtra("id", -1)
         val codigo = intent.getStringExtra("codigo") ?: ""
@@ -57,21 +60,26 @@ class ModificarRfid : AppCompatActivity() {
 
         txtCodigo.setText(codigo)
         txtUsuario.setText(usuario)
-        txtDepto.setText(depto)
         spTipo.setSelection(tipos.indexOf(tipo).coerceAtLeast(0))
         spEstado.setSelection(estados.indexOf(estado).coerceAtLeast(0))
+
+        if (listaDepartamentos.contains(depto)) {
+            spDepto.setSelection(listaDepartamentos.indexOf(depto))
+        } else if (listaDepartamentos.isNotEmpty()) {
+            spDepto.setSelection(0)
+        }
 
         btnModificar.setOnClickListener {
             val newCodigo = txtCodigo.text.toString().trim().uppercase()
             val newTipo = spTipo.selectedItem.toString()
             val newUsuario = txtUsuario.text.toString().trim()
-            val newDepto = txtDepto.text.toString().trim()
+            val newDepto = if (listaDepartamentos.isNotEmpty()) spDepto.selectedItem.toString() else ""
             val newEstado = spEstado.selectedItem.toString()
 
-            if (newCodigo.isEmpty() || newUsuario.isEmpty() || newDepto.isEmpty()) {
+            if (newCodigo.isEmpty() || newUsuario.isEmpty()) {
                 SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
                     .setTitleText("Campos incompletos")
-                    .setContentText("Por favor completa todos los campos.")
+                    .setContentText("Por favor completa todos los campos obligatorios.")
                     .show()
             } else {
                 confirmarModificar(newCodigo, newTipo, newUsuario, newDepto, newEstado)
@@ -81,6 +89,28 @@ class ModificarRfid : AppCompatActivity() {
         btnEliminar.setOnClickListener {
             confirmarEliminar()
         }
+    }
+
+    private fun cargarDepartamentosSpinner() {
+        listaDepartamentos.clear()
+        try {
+            val db = ConexionDbHelper(this).readableDatabase
+            db.rawQuery("SELECT NUMERO FROM DEPARTAMENTOS ORDER BY NUMERO", null).use { c ->
+                while (c.moveToNext()) {
+                    listaDepartamentos.add(c.getString(0))
+                }
+            }
+            db.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        if (listaDepartamentos.isEmpty()) {
+            listaDepartamentos.add("101")
+        }
+
+        val deptoAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listaDepartamentos)
+        spDepto.adapter = deptoAdapter
     }
 
     private fun confirmarModificar(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
@@ -188,7 +218,7 @@ class ModificarRfid : AppCompatActivity() {
         val codigoActual = txtCodigo.text.toString().trim().uppercase()
         val tipoActual = spTipo.selectedItem.toString()
         val usuarioActual = txtUsuario.text.toString().trim()
-        val deptoActual = txtDepto.text.toString().trim()
+        val deptoActual = if (listaDepartamentos.isNotEmpty()) spDepto.selectedItem.toString() else "101"
 
         val url = "http://52.71.146.29/api_guardar_tarjeta.php"
         val jsonBody = JSONObject().apply {
@@ -207,7 +237,6 @@ class ModificarRfid : AppCompatActivity() {
             { error ->
                 pDialog.dismissWithAnimation()
                 error.printStackTrace()
-                // Aunque falle la red, eliminamos localmente asegurando que el flujo no se bloquee
                 eliminarLocalYSalir()
             }
         )

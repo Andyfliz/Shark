@@ -24,7 +24,7 @@ object EstadoSync {
 class ConexionDbHelper(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
-    val sqlUsuarios = "CREATE TABLE IF NOT EXISTS USUARIOS (ID INTEGER PRIMARY KEY, NOMBRE TEXT, APELLIDO TEXT, EMAIL TEXT, CLAVE TEXT, SINCRONIZADO INTEGER DEFAULT 0, EMAIL_NUBE TEXT)"
+    val sqlUsuarios = "CREATE TABLE IF NOT EXISTS USUARIOS (ID INTEGER PRIMARY KEY, NOMBRE TEXT, APELLIDO TEXT, EMAIL TEXT, CLAVE TEXT, ROL TEXT DEFAULT 'OPERADOR', DEPARTAMENTO TEXT DEFAULT 'TODOS', SINCRONIZADO INTEGER DEFAULT 0, EMAIL_NUBE TEXT)"
     val sqlDepartamentos = "CREATE TABLE IF NOT EXISTS DEPARTAMENTOS (ID INTEGER PRIMARY KEY AUTOINCREMENT, NUMERO TEXT, TORRE TEXT, PROPIETARIO TEXT, TELEFONO TEXT)"
     val sqlAccesos = "CREATE TABLE IF NOT EXISTS ACCESOS (ID INTEGER PRIMARY KEY AUTOINCREMENT, FECHA_HORA TEXT, DEPARTAMENTO TEXT, RFID_CODIGO TEXT, TIPO_ACCESO TEXT, ESTADO TEXT)"
     val sqlRfid = "CREATE TABLE IF NOT EXISTS RFID_CARDS (ID INTEGER PRIMARY KEY AUTOINCREMENT, CODIGO TEXT, DEPTO TEXT, USUARIO TEXT, TIPO TEXT, ESTADO TEXT)"
@@ -49,6 +49,12 @@ class ConexionDbHelper(context: Context) :
             db.execSQL("ALTER TABLE USUARIOS ADD COLUMN EMAIL_NUBE TEXT")
             db.execSQL("UPDATE USUARIOS SET EMAIL_NUBE = EMAIL WHERE SINCRONIZADO = 1")
         }
+        if (!columnaExiste(db, "ROL")) {
+            db.execSQL("ALTER TABLE USUARIOS ADD COLUMN ROL TEXT DEFAULT 'OPERADOR'")
+        }
+        if (!columnaExiste(db, "DEPARTAMENTO")) {
+            db.execSQL("ALTER TABLE USUARIOS ADD COLUMN DEPARTAMENTO TEXT DEFAULT 'TODOS'")
+        }
     }
 
     private fun columnaExiste(db: SQLiteDatabase, columna: String): Boolean {
@@ -63,7 +69,7 @@ class ConexionDbHelper(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "CRUD"
-        private const val DATABASE_VERSION = 6   // actualizado para incluir tablas de condominio
+        private const val DATABASE_VERSION = 7   // actualizado para incluir ROL y DEPARTAMENTO en USUARIOS
     }
 }
 
