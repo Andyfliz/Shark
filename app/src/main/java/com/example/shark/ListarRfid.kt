@@ -1,5 +1,6 @@
 package com.example.shark
 
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -12,6 +13,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.android.volley.Request
+import com.android.volley.RequestQueue
+import com.android.volley.toolbox.JsonObjectRequest
+import com.android.volley.toolbox.Volley
+import org.json.JSONException
 
 data class DispositivoRfid(
     val id: Int,
@@ -72,6 +78,7 @@ class ListarRfid : AppCompatActivity() {
     private lateinit var listado: ListView
     private lateinit var buscador: EditText
     private lateinit var lblVacio: TextView
+    private lateinit var cola: RequestQueue
 
     private val todos = ArrayList<DispositivoRfid>()
     private val visibles = ArrayList<DispositivoRfid>()
@@ -79,7 +86,7 @@ class ListarRfid : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        cargarRfid()
+        cargarRfidDesdeApi()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +102,7 @@ class ListarRfid : AppCompatActivity() {
         listado = findViewById(R.id.listaRfid)
         buscador = findViewById(R.id.buscadorRfid)
         lblVacio = findViewById(R.id.lblVacioRfid)
+        cola = Volley.newRequestQueue(this)
 
         adapter = RfidAdapter(this, visibles)
         listado.adapter = adapter
@@ -121,7 +129,48 @@ class ListarRfid : AppCompatActivity() {
         }
     }
 
-    private fun cargarRfid() {
+    private fun cargarRfidDesdeApi() {
+        val url = "http://52.71.146.29/api_listar_tarjetas.php"
+        val request = JsonObjectRequest(Request.Method.GET, url, null,
+            { response ->
+                try {
+                    if (response.optString("estado") == "ok") {
+                        val arreglo = response.getJSONArray("tarjetas")
+                        val listaRemota = ArrayList<DispositivoRfid>()
+                        for (i in 0 until arreglo.length()) {
+                            val o = arreglo.getJSONObject(i)
+                            listaRemota.add(
+                                DispositivoRfid(
+                                    id = o.optInt("id", i),
+                                    codigo = o.optString("codigo", ""),
+                                    depto = o.optString("depto", ""),
+                                    usuario = o.optString("usuario", ""),
+                                    tipo = o.optString("tipo", "Tarjeta"),
+                                    estado = o.optString("estado", "ACTIVO")
+                                )
+                            )
+                        }
+                        sincronizarCopiaLocal(listaRemota)
+                        todos.clear()
+                        todos.addAll(listaRemota)
+                        filtrar(buscador.text.toString())
+                    } else {
+                        cargarRfidDesdeLocal()
+                    }
+                } catch (e: JSONException) {
+                    e.printStackTrace()
+                    cargarRfidDesdeLocal()
+                }
+            },
+            { error ->
+                error.printStackTrace()
+                cargarRfidDesdeLocal()
+            }
+        )
+        cola.add(request)
+    }
+
+    private fun cargarRfidDesdeLocal() {
         todos.clear()
         try {
             val db = ConexionDbHelper(this).readableDatabase
@@ -144,6 +193,42 @@ class ListarRfid : AppCompatActivity() {
             e.printStackTrace()
         }
         filtrar(buscador.text.toString())
+    }
+
+    private fun sincronizarCopiaLocal(lista: List<DispositivoRfid>) {
+        try {
+            val db = ConexionDbHelper(this).writableDatabase
+            db.beginTransaction()
+            try {
+                for (item in lista) {
+                    val exists = db.rawQuery("SELECT 1 FROM RFID_CARDS WHERE CODIGO=?", arrayOf(item.codigo)).use { it.count > 0 }
+                    if (!exists) {
+                        val values = ContentValues().apply {
+                            put("CODIGO", item.codigo)
+                            put("DEPTO", item.depto)
+                            put("USUARIO", item.usuario)
+                            put("TIPO", item.tipo)
+                            put("ESTADO", item.estado)
+                        }
+                        db.insert("RFID_CARDS", null, values)
+                    } else {
+                        val values = ContentValues().apply {
+                            put("DEPTO", item.depto)
+                            put("USUARIO", item.usuario)
+                            put("TIPO", item.tipo)
+                            put("ESTADO", item.estado)
+                        }
+                        db.update("RFID_CARDS", values, "CODIGO=?", arrayOf(item.codigo))
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+                db.close()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun filtrar(texto: String) {

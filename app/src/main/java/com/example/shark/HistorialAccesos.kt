@@ -12,6 +12,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.android.volley.Request
+import com.android.volley.RequestQueue
+import com.android.volley.toolbox.JsonObjectRequest
+import com.android.volley.toolbox.Volley
+import org.json.JSONException
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -26,8 +31,8 @@ data class Acceso(
 
 class AccesoAdapter(
     context: android.content.Context,
-    private val accesos: List<Acceso>
-) : ArrayAdapter<Acceso>(context, R.layout.item_acceso, accesos) {
+    private val items: List<Acceso>
+) : ArrayAdapter<Acceso>(context, R.layout.item_acceso, items) {
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val view = convertView ?: android.view.LayoutInflater.from(context)
@@ -65,10 +70,16 @@ class HistorialAccesos : AppCompatActivity() {
     private lateinit var buscador: EditText
     private lateinit var btnSimular: Button
     private lateinit var lblVacio: TextView
+    private lateinit var cola: RequestQueue
 
     private val todos = ArrayList<Acceso>()
     private val visibles = ArrayList<Acceso>()
     private lateinit var adapter: AccesoAdapter
+
+    override fun onResume() {
+        super.onResume()
+        cargarAccesosDesdeApi()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,11 +95,10 @@ class HistorialAccesos : AppCompatActivity() {
         buscador = findViewById(R.id.buscadorHistorial)
         btnSimular = findViewById(R.id.btnSimularAcceso)
         lblVacio = findViewById(R.id.lblVacioHistorial)
+        cola = Volley.newRequestQueue(this)
 
         adapter = AccesoAdapter(this, visibles)
         listaAccesos.adapter = adapter
-
-        cargarHistorial()
 
         buscador.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -103,18 +113,59 @@ class HistorialAccesos : AppCompatActivity() {
             val deptosEjemplo = arrayOf("101", "204", "305", "512", "1001")
             val deptoAleatorio = deptosEjemplo.random()
             val rfidAleatorio = "RFID-" + (100000..999999).random()
-            val tipos = arrayOf("Entrada", "Salida")
+            val tipos = arrayOf("RFID", "Tarjeta", "Llavero")
             val tipoAleatorio = tipos.random()
             val estados = arrayOf("PERMITIDO", "PERMITIDO", "DENEGADO")
             val estadoAleatorio = estados.random()
 
-            guardarAcceso(time, deptoAleatorio, rfidAleatorio, tipoAleatorio, estadoAleatorio)
-            cargarHistorial()
-            Toast.makeText(this, "Lectura RFID simulada correctamente", Toast.LENGTH_SHORT).show()
+            guardarAccesoLocal(time, deptoAleatorio, rfidAleatorio, tipoAleatorio, estadoAleatorio)
+            cargarAccesosDesdeApi()
+            Toast.makeText(this, "Acceso registrado localmente", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun cargarHistorial() {
+    private fun cargarAccesosDesdeApi() {
+        val url = "http://52.71.146.29/api_listar_accesos.php?limite=50"
+        val request = JsonObjectRequest(Request.Method.GET, url, null,
+            { response ->
+                try {
+                    if (response.optString("estado") == "ok") {
+                        val arreglo = response.getJSONArray("accesos")
+                        val listaRemota = ArrayList<Acceso>()
+                        for (i in 0 until arreglo.length()) {
+                            val o = arreglo.getJSONObject(i)
+                            listaRemota.add(
+                                Acceso(
+                                    id = o.optInt("id", i),
+                                    fechaHora = o.optString("fecha_hora", ""),
+                                    departamento = o.optString("departamento", ""),
+                                    rfidCodigo = o.optString("rfid_codigo", ""),
+                                    tipoAcceso = o.optString("tipo_acceso", "RFID"),
+                                    estado = o.optString("estado", "PERMITIDO")
+                                )
+                            )
+                        }
+                        sincronizarCopiaLocal(listaRemota)
+                        todos.clear()
+                        todos.addAll(listaRemota)
+                        filtrar(buscador.text.toString())
+                    } else {
+                        cargarAccesosDesdeLocal()
+                    }
+                } catch (e: JSONException) {
+                    e.printStackTrace()
+                    cargarAccesosDesdeLocal()
+                }
+            },
+            { error ->
+                error.printStackTrace()
+                cargarAccesosDesdeLocal()
+            }
+        )
+        cola.add(request)
+    }
+
+    private fun cargarAccesosDesdeLocal() {
         todos.clear()
         try {
             val db = ConexionDbHelper(this).readableDatabase
@@ -122,12 +173,12 @@ class HistorialAccesos : AppCompatActivity() {
                 while (c.moveToNext()) {
                     todos.add(
                         Acceso(
-                            c.getInt(0),
-                            c.getString(1),
-                            c.getString(2),
-                            c.getString(3),
-                            c.getString(4),
-                            c.getString(5)
+                            id = c.getInt(0),
+                            fechaHora = c.getString(1) ?: "",
+                            departamento = c.getString(2) ?: "",
+                            rfidCodigo = c.getString(3) ?: "",
+                            tipoAcceso = c.getString(4) ?: "",
+                            estado = c.getString(5) ?: ""
                         )
                     )
                 }
@@ -137,6 +188,35 @@ class HistorialAccesos : AppCompatActivity() {
             e.printStackTrace()
         }
         filtrar(buscador.text.toString())
+    }
+
+    private fun sincronizarCopiaLocal(lista: List<Acceso>) {
+        try {
+            val db = ConexionDbHelper(this).writableDatabase
+            db.beginTransaction()
+            try {
+                for (a in lista) {
+                    val exists = db.rawQuery("SELECT 1 FROM ACCESOS WHERE ID=?", arrayOf(a.id.toString())).use { it.count > 0 }
+                    if (!exists) {
+                        val values = ContentValues().apply {
+                            put("ID", a.id)
+                            put("FECHA_HORA", a.fechaHora)
+                            put("DEPARTAMENTO", a.departamento)
+                            put("RFID_CODIGO", a.rfidCodigo)
+                            put("TIPO_ACCESO", a.tipoAcceso)
+                            put("ESTADO", a.estado)
+                        }
+                        db.insert("ACCESOS", null, values)
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+                db.close()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun filtrar(texto: String) {
@@ -164,7 +244,7 @@ class HistorialAccesos : AppCompatActivity() {
         }
     }
 
-    private fun guardarAcceso(fechaHora: String, depto: String, rfid: String, tipo: String, estado: String) {
+    private fun guardarAccesoLocal(fechaHora: String, depto: String, rfid: String, tipo: String, estado: String) {
         try {
             val db = ConexionDbHelper(this).writableDatabase
             val values = ContentValues().apply {

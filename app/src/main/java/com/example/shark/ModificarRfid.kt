@@ -8,6 +8,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import cn.pedant.SweetAlert.SweetAlertDialog
+import com.android.volley.Request
+import com.android.volley.toolbox.JsonObjectRequest
+import com.android.volley.toolbox.Volley
+import org.json.JSONObject
 
 class ModificarRfid : AppCompatActivity() {
 
@@ -87,18 +91,31 @@ class ModificarRfid : AppCompatActivity() {
             .setCancelText("Cancelar")
             .setConfirmClickListener { dialog ->
                 dialog.dismissWithAnimation()
-                try {
-                    val db = ConexionDbHelper(this).writableDatabase
-                    val values = ContentValues().apply {
-                        put("CODIGO", codigo)
-                        put("DEPTO", depto)
-                        put("USUARIO", usuario)
-                        put("TIPO", tipo)
-                        put("ESTADO", estado)
-                    }
-                    db.update("RFID_CARDS", values, "ID=?", arrayOf(rfidId.toString()))
-                    db.close()
+                enviarModificacionApiYLocal(codigo, tipo, usuario, depto, estado)
+            }
+            .show()
+    }
 
+    private fun enviarModificacionApiYLocal(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
+        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
+        pDialog.titleText = "Actualizando..."
+        pDialog.setCancelable(false)
+        pDialog.show()
+
+        val url = "http://52.71.146.29/api_guardar_tarjeta.php"
+        val jsonBody = JSONObject().apply {
+            put("codigo", codigo)
+            put("depto", depto)
+            put("usuario", usuario)
+            put("tipo", tipo)
+            put("estado", estado)
+        }
+
+        val request = JsonObjectRequest(Request.Method.POST, url, jsonBody,
+            { response ->
+                pDialog.dismissWithAnimation()
+                try {
+                    actualizarLocal(codigo, tipo, usuario, depto, estado)
                     SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
                         .setTitleText("¡Modificado!")
                         .setContentText("El dispositivo RFID se actualizó correctamente.")
@@ -110,9 +127,43 @@ class ModificarRfid : AppCompatActivity() {
                         .show()
                 } catch (e: Exception) {
                     e.printStackTrace()
+                    actualizarLocal(codigo, tipo, usuario, depto, estado)
+                    finish()
                 }
+            },
+            { error ->
+                pDialog.dismissWithAnimation()
+                error.printStackTrace()
+                actualizarLocal(codigo, tipo, usuario, depto, estado)
+                SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+                    .setTitleText("Modificado localmente")
+                    .setContentText("Sin conexión con el servidor. Se guardó localmente.")
+                    .setConfirmText("Aceptar")
+                    .setConfirmClickListener {
+                        it.dismissWithAnimation()
+                        finish()
+                    }
+                    .show()
             }
-            .show()
+        )
+        Volley.newRequestQueue(this).add(request)
+    }
+
+    private fun actualizarLocal(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
+        try {
+            val db = ConexionDbHelper(this).writableDatabase
+            val values = ContentValues().apply {
+                put("CODIGO", codigo)
+                put("DEPTO", depto)
+                put("USUARIO", usuario)
+                put("TIPO", tipo)
+                put("ESTADO", estado)
+            }
+            db.update("RFID_CARDS", values, "ID=?", arrayOf(rfidId.toString()))
+            db.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     private fun confirmarEliminar() {

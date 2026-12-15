@@ -8,6 +8,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import cn.pedant.SweetAlert.SweetAlertDialog
+import com.android.volley.Request
+import com.android.volley.toolbox.JsonObjectRequest
+import com.android.volley.toolbox.Volley
+import org.json.JSONObject
 
 class RegistroRfid : AppCompatActivity() {
 
@@ -55,14 +59,86 @@ class RegistroRfid : AppCompatActivity() {
                     .setConfirmText("Entiendo")
                     .show()
             } else {
-                guardarRfid(codigo, tipo, usuario, depto, estado)
+                guardarRfidEnApiYLocal(codigo, tipo, usuario, depto, estado)
             }
         }
     }
 
-    private fun guardarRfid(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
+    private fun guardarRfidEnApiYLocal(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
+        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
+        pDialog.titleText = "Guardando..."
+        pDialog.setCancelable(false)
+        pDialog.show()
+
+        val url = "http://52.71.146.29/api_guardar_tarjeta.php"
+        val jsonBody = JSONObject().apply {
+            put("codigo", codigo)
+            put("depto", depto)
+            put("usuario", usuario)
+            put("tipo", tipo)
+            put("estado", estado)
+        }
+
+        val request = JsonObjectRequest(Request.Method.POST, url, jsonBody,
+            { response ->
+                pDialog.dismissWithAnimation()
+                try {
+                    if (response.optString("estado") == "ok") {
+                        guardarLocal(codigo, tipo, usuario, depto, estado)
+                        SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
+                            .setTitleText("¡Éxito!")
+                            .setContentText("Dispositivo RFID guardado correctamente.")
+                            .setConfirmText("Aceptar")
+                            .setConfirmClickListener {
+                                it.dismissWithAnimation()
+                                finish()
+                            }
+                            .show()
+                    } else {
+                        guardarLocal(codigo, tipo, usuario, depto, estado)
+                        mostrarExitoLocal()
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    guardarLocal(codigo, tipo, usuario, depto, estado)
+                    mostrarExitoLocal()
+                }
+            },
+            { error ->
+                pDialog.dismissWithAnimation()
+                error.printStackTrace()
+                // Fallback local sin internet
+                guardarLocal(codigo, tipo, usuario, depto, estado)
+                SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
+                    .setTitleText("Sin conexión")
+                    .setContentText("Guardado localmente en SQLite.")
+                    .setConfirmText("Aceptar")
+                    .setConfirmClickListener {
+                        it.dismissWithAnimation()
+                        finish()
+                    }
+                    .show()
+            }
+        )
+        Volley.newRequestQueue(this).add(request)
+    }
+
+    private fun mostrarExitoLocal() {
+        SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
+            .setTitleText("¡Guardado local!")
+            .setContentText("El dispositivo fue registrado en el dispositivo.")
+            .setConfirmText("Aceptar")
+            .setConfirmClickListener {
+                it.dismissWithAnimation()
+                finish()
+            }
+            .show()
+    }
+
+    private fun guardarLocal(codigo: String, tipo: String, usuario: String, depto: String, estado: String) {
         try {
             val db = ConexionDbHelper(this).writableDatabase
+            val exists = db.rawQuery("SELECT 1 FROM RFID_CARDS WHERE CODIGO=?", arrayOf(codigo)).use { it.count > 0 }
             val values = ContentValues().apply {
                 put("CODIGO", codigo)
                 put("DEPTO", depto)
@@ -70,26 +146,12 @@ class RegistroRfid : AppCompatActivity() {
                 put("TIPO", tipo)
                 put("ESTADO", estado)
             }
-            val id = db.insert("RFID_CARDS", null, values)
-            db.close()
-
-            if (id != -1L) {
-                SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
-                    .setTitleText("¡Registro exitoso!")
-                    .setContentText("El $tipo RFID se ha registrado correctamente.")
-                    .setConfirmText("Aceptar")
-                    .setConfirmClickListener {
-                        it.dismissWithAnimation()
-                        finish()
-                    }
-                    .show()
+            if (exists) {
+                db.update("RFID_CARDS", values, "CODIGO=?", arrayOf(codigo))
             } else {
-                SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
-                    .setTitleText("Error")
-                    .setContentText("No se pudo registrar el dispositivo RFID.")
-                    .setConfirmText("Entiendo")
-                    .show()
+                db.insert("RFID_CARDS", null, values)
             }
+            db.close()
         } catch (e: Exception) {
             e.printStackTrace()
         }
