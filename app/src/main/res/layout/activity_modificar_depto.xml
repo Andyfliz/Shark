@@ -77,21 +77,26 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtNumeroDeptoMod" />
 
-        <EditText
-            android:id="@+id/txtPropietarioDeptoMod"
+        <TextView
+            android:id="@+id/lblPropietarioDeptoMod"
             android:layout_width="300dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:autofillHints="name"
-            android:ems="10"
+            android:layout_marginTop="12dp"
             android:fontFamily="sans-serif-black"
-            android:hint="NOMBRE PROPIETARIO"
-            android:inputType="textPersonName"
-            android:textAlignment="center"
-            android:textColor="#000000"
+            android:text="Propietario / Administrador:"
+            android:textColor="#333333"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtTorreDeptoMod" />
+
+        <Spinner
+            android:id="@+id/spPropietarioDeptoMod"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/lblPropietarioDeptoMod" />
 
         <EditText
             android:id="@+id/txtTelefonoDeptoMod"
@@ -107,7 +112,7 @@
             android:textColor="#000000"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/txtPropietarioDeptoMod" />
+            app:layout_constraintTop_toBottomOf="@+id/spPropietarioDeptoMod" />
 
         <LinearLayout
             android:layout_width="300dp"

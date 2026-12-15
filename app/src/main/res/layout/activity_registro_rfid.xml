@@ -82,21 +82,41 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/lblTipo" />
 
-        <EditText
-            android:id="@+id/txtUsuarioRfid"
+        <TextView
+            android:id="@+id/lblUsuario"
             android:layout_width="300dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:autofillHints="name"
-            android:ems="10"
+            android:layout_marginTop="12dp"
             android:fontFamily="sans-serif-black"
-            android:hint="USUARIO ASOCIADO"
-            android:inputType="textPersonName"
-            android:textAlignment="center"
-            android:textColor="#000000"
+            android:text="Usuario Asociado:"
+            android:textColor="#333333"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/spTipoRfid" />
+
+        <EditText
+            android:id="@+id/txtBuscarUsuarioRfid"
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:autofillHints="name"
+            android:ems="10"
+            android:fontFamily="sans-serif"
+            android:hint="Buscar usuario (nombre o correo)..."
+            android:inputType="text"
+            android:textSize="14sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/lblUsuario" />
+
+        <Spinner
+            android:id="@+id/spUsuarioRfid"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/txtBuscarUsuarioRfid" />
 
         <TextView
             android:id="@+id/lblDepto"
@@ -108,7 +128,7 @@
             android:textColor="#333333"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/txtUsuarioRfid" />
+            app:layout_constraintTop_toBottomOf="@+id/spUsuarioRfid" />
 
         <Spinner
             android:id="@+id/spDeptoRfid"

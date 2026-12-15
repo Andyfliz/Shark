@@ -30,6 +30,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".EsperaActivacion"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".Recuperar"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

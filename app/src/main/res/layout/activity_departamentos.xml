@@ -45,11 +45,24 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/fondoDeptos" />
 
+        <TextView
+            android:id="@+id/idDeptoCorrelativo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-black"
+            android:text="ID: #1"
+            android:textColor="#CA45D7"
+            android:textSize="16sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tituloDeptos" />
+
         <EditText
             android:id="@+id/txtDeptoNum"
             android:layout_width="300dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:autofillHints="name"
             android:ems="10"
             android:fontFamily="sans-serif-black"
@@ -59,7 +72,7 @@
             android:textColor="#000000"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tituloDeptos" />
+            app:layout_constraintTop_toBottomOf="@+id/idDeptoCorrelativo" />
 
         <EditText
             android:id="@+id/txtTorre"
@@ -77,21 +90,26 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtDeptoNum" />
 
-        <EditText
-            android:id="@+id/txtPropietario"
+        <TextView
+            android:id="@+id/lblPropietarioDepto"
             android:layout_width="300dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:autofillHints="name"
-            android:ems="10"
+            android:layout_marginTop="12dp"
             android:fontFamily="sans-serif-black"
-            android:hint="NOMBRE PROPIETARIO"
-            android:inputType="textPersonName"
-            android:textAlignment="center"
-            android:textColor="#000000"
+            android:text="Propietario / Administrador:"
+            android:textColor="#333333"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/txtTorre" />
+
+        <Spinner
+            android:id="@+id/spPropietarioDepto"
+            android:layout_width="300dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/lblPropietarioDepto" />
 
         <EditText
             android:id="@+id/txtTelefono"
@@ -107,7 +125,7 @@
             android:textColor="#000000"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/txtPropietario" />
+            app:layout_constraintTop_toBottomOf="@+id/spPropietarioDepto" />
 
         <Button
             android:id="@+id/btnGuardarDepto"

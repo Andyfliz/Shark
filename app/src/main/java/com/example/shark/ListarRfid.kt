@@ -134,14 +134,14 @@ class ListarRfid : AppCompatActivity() {
         val request = JsonObjectRequest(Request.Method.GET, url, null,
             { response ->
                 try {
-                    if (response.optString("estado") == "ok") {
-                        val arreglo = response.getJSONArray("tarjetas")
+                    val arreglo = response.optJSONArray("tarjetas")
+                    if (arreglo != null && arreglo.length() > 0) {
                         val listaRemota = ArrayList<DispositivoRfid>()
                         for (i in 0 until arreglo.length()) {
                             val o = arreglo.getJSONObject(i)
                             listaRemota.add(
                                 DispositivoRfid(
-                                    id = o.optInt("id", i),
+                                    id = o.optInt("id", i + 1),
                                     codigo = o.optString("codigo", ""),
                                     depto = o.optString("depto", ""),
                                     usuario = o.optString("usuario", ""),
@@ -150,6 +150,7 @@ class ListarRfid : AppCompatActivity() {
                                 )
                             )
                         }
+                        sincronizarCopiaLocal(listaRemota)
                         todos.clear()
                         todos.addAll(listaRemota)
                         filtrar(buscador.text.toString())
@@ -176,7 +177,14 @@ class ListarRfid : AppCompatActivity() {
             db.rawQuery("SELECT ID, CODIGO, DEPTO, USUARIO, TIPO, ESTADO FROM RFID_CARDS ORDER BY ID DESC", null).use { c ->
                 while (c.moveToNext()) {
                     todos.add(
-                        DispositivoRfid(c.getInt(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5))
+                        DispositivoRfid(
+                            c.getInt(0),
+                            c.getString(1) ?: "",
+                            c.getString(2) ?: "",
+                            c.getString(3) ?: "",
+                            c.getString(4) ?: "Tarjeta",
+                            c.getString(5) ?: "ACTIVO"
+                        )
                     )
                 }
             }
@@ -187,18 +195,52 @@ class ListarRfid : AppCompatActivity() {
         filtrar(buscador.text.toString())
     }
 
+    private fun sincronizarCopiaLocal(lista: List<DispositivoRfid>) {
+        try {
+            val db = ConexionDbHelper(this).writableDatabase
+            db.beginTransaction()
+            try {
+                for (item in lista) {
+                    val exists = db.rawQuery("SELECT 1 FROM RFID_CARDS WHERE CODIGO=?", arrayOf(item.codigo)).use { it.count > 0 }
+                    val values = ContentValues().apply {
+                        put("CODIGO", item.codigo)
+                        put("DEPTO", item.depto)
+                        put("USUARIO", item.usuario)
+                        put("TIPO", item.tipo)
+                        put("ESTADO", item.estado)
+                    }
+                    if (exists) {
+                        db.update("RFID_CARDS", values, "CODIGO=?", arrayOf(item.codigo))
+                    } else {
+                        db.insert("RFID_CARDS", null, values)
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+                db.close()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     private fun filtrar(texto: String) {
         val query = texto.lowercase().trim()
+        val rol = SesionShark.getRol(this)
         val deptoUsuario = SesionShark.getDepartamento(this)
-        val esAdmin = SesionShark.getRol(this).equals("ADMIN", ignoreCase = true) && (deptoUsuario.isBlank() || deptoUsuario == "ADMIN")
+        val mostrarTodo = rol.equals("SUPER_ADMIN", ignoreCase = true) ||
+                deptoUsuario.equals("TODOS", ignoreCase = true) ||
+                deptoUsuario.equals("SIN_ASIGNAR", ignoreCase = true) ||
+                deptoUsuario.isBlank()
 
-        visibles.clear()
-        val baseList = if (esAdmin) {
+        val baseList = if (mostrarTodo) {
             todos
         } else {
             todos.filter { it.depto.equals(deptoUsuario, ignoreCase = true) }
         }
 
+        visibles.clear()
         if (query.isEmpty()) {
             visibles.addAll(baseList)
         } else {

@@ -33,6 +33,15 @@ class MenuPrincipal : AppCompatActivity() {
             insets
         }
 
+        val rol = SesionShark.getRol(this)
+        if (rol.equals("PENDIENTE", ignoreCase = true)) {
+            val intent = Intent(this, EsperaActivacion::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+            return
+        }
+
         try {
             Sincronizacion.programar(applicationContext)
         } catch (e: Exception) {
@@ -75,16 +84,29 @@ class MenuPrincipal : AppCompatActivity() {
 
     private fun aplicarPermisosRol() {
         val rol = SesionShark.getRol(this)
-        if (rol.equals("OPERADOR", ignoreCase = true)) {
-            // Ocultar opciones administrativas sensibles
-            botonCrud.visibility = View.GONE
-            botonSensor.visibility = View.GONE
-            botonDeptos.visibility = View.GONE
-        } else {
-            // Mostrar todas las opciones para ADMIN
-            botonCrud.visibility = View.VISIBLE
-            botonSensor.visibility = View.VISIBLE
-            botonDeptos.visibility = View.VISIBLE
+        if (rol.equals("PENDIENTE", ignoreCase = true)) {
+            val intent = Intent(this, EsperaActivacion::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+            return
+        }
+
+        when (rol.uppercase()) {
+            "SUPER_ADMIN", "ADMIN" -> {
+                botonCrud.visibility = View.VISIBLE
+                botonSensor.visibility = View.VISIBLE
+                botonDeptos.visibility = View.VISIBLE
+                botonHistorial.visibility = View.VISIBLE
+                botonBarra.visibility = View.VISIBLE
+            }
+            else -> { // OPERADOR
+                botonCrud.visibility = View.GONE
+                botonDeptos.visibility = View.GONE
+                botonSensor.visibility = View.VISIBLE
+                botonHistorial.visibility = View.VISIBLE
+                botonBarra.visibility = View.VISIBLE
+            }
         }
     }
 }

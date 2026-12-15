@@ -85,7 +85,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun mostrarExito() {
         val correoIngresado = usu.text.toString().trim()
-        SesionShark.guardarSesion(this, correoIngresado)
+        val rol = if (correoIngresado.equals("andyman1704aco@gmail.com", ignoreCase = true)) {
+            "SUPER_ADMIN"
+        } else {
+            "PENDIENTE"
+        }
+        val depto = if (rol == "SUPER_ADMIN") "TODOS" else "SIN_ASIGNAR"
+        SesionShark.guardarSesion(this, correoIngresado, rol = rol, departamento = depto)
 
         val dialog = SweetAlertDialog(
             this,
@@ -101,12 +107,14 @@ class MainActivity : AppCompatActivity() {
         Handler(Looper.getMainLooper()).postDelayed({
             dialog.dismissWithAnimation()
 
-            val intent = Intent(
-                this@MainActivity,
-                MenuPrincipal::class.java
-            )
-
-            startActivity(intent)
+            val targetIntent = if (SesionShark.getRol(this).equals("PENDIENTE", ignoreCase = true)) {
+                Intent(this@MainActivity, EsperaActivacion::class.java)
+            } else {
+                Intent(this@MainActivity, MenuPrincipal::class.java)
+            }
+            targetIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(targetIntent)
+            finish()
         }, 1500)
     }
 
@@ -154,15 +162,17 @@ class MainActivity : AppCompatActivity() {
 
                     when (estado) {
                         // Credenciales correctas y cuenta activa
-                        "1" -> mostrarExito()
+                        "1" -> {
+                            val rolServidor = response.optString("rol", if (correo.equals("andyman1704aco@gmail.com", ignoreCase = true)) "SUPER_ADMIN" else "PENDIENTE")
+                            val deptoServidor = response.optString("departamento", if (rolServidor == "SUPER_ADMIN") "TODOS" else "SIN_ASIGNAR")
+                            SesionShark.guardarSesion(this, correo, rol = rolServidor, departamento = deptoServidor)
+                            mostrarExito()
+                        }
 
                         // Credenciales correctas, pero la cuenta está bloqueada por una recuperación de contraseña
                         "bloqueado" -> errorCuentaBloqueada()
 
                         // La nube no lo conoce o la clave no coincide.
-                        // Solo se acepta el respaldo local si el usuario aún no llegó a la nube
-                        // (se registró sin internet). Así la clave vieja guardada en el
-                        // teléfono ya no sirve después de cambiarla.
                         "0" -> loginLocal(correo, pass, soloPendientes = true)
 
                         // Respuesta rara del servidor -> respaldo local normal
@@ -214,10 +224,16 @@ class MainActivity : AppCompatActivity() {
             val helper = ConexionDbHelper(this)
             val db = helper.readableDatabase
             val c = db.rawQuery(
-                "SELECT ID FROM USUARIOS WHERE EMAIL=? AND CLAVE=? AND $filtro",
+                "SELECT ID, ROL, DEPARTAMENTO FROM USUARIOS WHERE EMAIL=? AND CLAVE=? AND $filtro",
                 arrayOf(correo, pass)
             )
-            val encontrado = c.count > 0
+            var encontrado = false
+            if (c.moveToFirst()) {
+                encontrado = true
+                val rol = c.getString(1) ?: if (correo.equals("andyman1704aco@gmail.com", ignoreCase = true)) "SUPER_ADMIN" else "PENDIENTE"
+                val depto = c.getString(2) ?: if (rol == "SUPER_ADMIN") "TODOS" else "SIN_ASIGNAR"
+                SesionShark.guardarSesion(this, correo, rol = rol, departamento = depto)
+            }
             c.close()
             db.close()
             encontrado
