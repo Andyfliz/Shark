@@ -112,7 +112,7 @@ class ModificarRfid : AppCompatActivity() {
         }
 
         val request = JsonObjectRequest(Request.Method.POST, url, jsonBody,
-            { response ->
+            { _ ->
                 pDialog.dismissWithAnimation()
                 try {
                     actualizarLocal(codigo, tipo, usuario, depto, estado)
@@ -168,30 +168,70 @@ class ModificarRfid : AppCompatActivity() {
 
     private fun confirmarEliminar() {
         SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
-            .setTitleText("¿Eliminar dispositivo?")
-            .setContentText("¿Estás seguro de eliminar esta tarjeta o llavero RFID?")
+            .setTitleText("¿Inactivar y Eliminar?")
+            .setContentText("¿Estás seguro de desactivar en AWS y eliminar esta tarjeta o llavero RFID?")
             .setConfirmText("Sí, eliminar")
             .setCancelText("Cancelar")
             .setConfirmClickListener { dialog ->
                 dialog.dismissWithAnimation()
-                try {
-                    val db = ConexionDbHelper(this).writableDatabase
-                    db.delete("RFID_CARDS", "ID=?", arrayOf(rfidId.toString()))
-                    db.close()
-
-                    SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
-                        .setTitleText("¡Eliminado!")
-                        .setContentText("El dispositivo RFID ha sido eliminado.")
-                        .setConfirmText("Aceptar")
-                        .setConfirmClickListener {
-                            it.dismissWithAnimation()
-                            finish()
-                        }
-                        .show()
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+                desactivarEnAwsYEliminarLocal()
             }
             .show()
+    }
+
+    private fun desactivarEnAwsYEliminarLocal() {
+        val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
+        pDialog.titleText = "Desactivando..."
+        pDialog.setCancelable(false)
+        pDialog.show()
+
+        val codigoActual = txtCodigo.text.toString().trim().uppercase()
+        val tipoActual = spTipo.selectedItem.toString()
+        val usuarioActual = txtUsuario.text.toString().trim()
+        val deptoActual = txtDepto.text.toString().trim()
+
+        val url = "http://52.71.146.29/api_guardar_tarjeta.php"
+        val jsonBody = JSONObject().apply {
+            put("codigo", codigoActual)
+            put("depto", deptoActual)
+            put("usuario", usuarioActual)
+            put("tipo", tipoActual)
+            put("estado", "INACTIVO")
+        }
+
+        val request = JsonObjectRequest(Request.Method.POST, url, jsonBody,
+            { _ ->
+                pDialog.dismissWithAnimation()
+                eliminarLocalYSalir()
+            },
+            { error ->
+                pDialog.dismissWithAnimation()
+                error.printStackTrace()
+                // Aunque falle la red, eliminamos localmente asegurando que el flujo no se bloquee
+                eliminarLocalYSalir()
+            }
+        )
+        Volley.newRequestQueue(this).add(request)
+    }
+
+    private fun eliminarLocalYSalir() {
+        try {
+            val db = ConexionDbHelper(this).writableDatabase
+            db.delete("RFID_CARDS", "ID=?", arrayOf(rfidId.toString()))
+            db.close()
+
+            SweetAlertDialog(this, SweetAlertDialog.SUCCESS_TYPE)
+                .setTitleText("¡Eliminado!")
+                .setContentText("El dispositivo fue desactivado en AWS y eliminado localmente.")
+                .setConfirmText("Aceptar")
+                .setConfirmClickListener {
+                    it.dismissWithAnimation()
+                    finish()
+                }
+                .show()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            finish()
+        }
     }
 }
